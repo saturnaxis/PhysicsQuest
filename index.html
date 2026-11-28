@@ -21,12 +21,22 @@
       <div id="discovery-announcements" role="status" aria-atomic="true">
         <div id="discovery-toast" hidden></div>
       </div>
-      <section id="game-updates" aria-label="Game updates" hidden>
-        <button id="check-update" type="button">Check for updates</button>
-        <p id="update-status" role="status"></p>
-      </section>
-      <button id="first-expedition" type="button" hidden>Play Exoplanet Explorer</button>
+      <button id="check-update" type="button" hidden>Check for updates</button>
     </main>
+    <dialog id="game-updates" class="menu-dialog" aria-labelledby="update-title">
+      <h2 id="update-title">Game updates</h2>
+      <p id="running-version"></p>
+      <p id="update-status" role="status"></p>
+      <form method="dialog">
+        <button id="apply-update" type="button" hidden>Update now</button>
+        <button type="submit" autofocus>Close</button>
+      </form>
+    </dialog>
+    <dialog id="first-launch-tip" class="menu-dialog" aria-labelledby="first-launch-title">
+      <h2 id="first-launch-title">Choose an expedition</h2>
+      <p>Tap a research area, then a level.</p>
+      <form method="dialog"><button type="submit" autofocus>Got it</button></form>
+    </dialog>
     <dialog id="discovery-journal" aria-labelledby="journal-title">
       <h2 id="journal-title">Discovery Journal</h2>
       <form method="dialog"><button type="submit" autofocus>Close</button></form>

@@ -1,10 +1,13 @@
 import { version } from '../package.json';
 
-const panel = document.querySelector<HTMLElement>('#game-updates')!;
-const button = document.querySelector<HTMLButtonElement>('#check-update')!;
+const dialog = document.querySelector<HTMLDialogElement>('#game-updates')!;
+const checkButton = document.querySelector<HTMLButtonElement>('#check-update')!;
+const applyButton = document.querySelector<HTMLButtonElement>('#apply-update')!;
 const status = document.querySelector<HTMLElement>('#update-status')!;
 const [major, milestone, minor] = version.split('.');
-const displayVersion = `${major}.${milestone}.${minor.padStart(2, '0')}`;
+document.querySelector<HTMLElement>('#running-version')!.textContent =
+  `Version ${major}.${milestone}.${minor.padStart(2, '0')}`;
+
 const workers = import.meta.env.PROD ? navigator.serviceWorker : undefined;
 const registration = workers?.register('./sw.js').catch(error => {
   console.warn('Offline setup failed', error);
@@ -12,20 +15,15 @@ const registration = workers?.register('./sw.js').catch(error => {
 });
 let applying: ServiceWorker | undefined;
 let reloadPending = false;
-
-function report(message = '') {
-  status.textContent = `Version ${displayVersion}${message ? ` · ${message}` : ''}`;
-}
-
-report();
+let checking = false;
 
 workers?.addEventListener('controllerchange', () => {
   if (!applying || workers.controller !== applying) return;
   reloadPending = true;
-  if (!panel.hidden) window.location.reload();
+  if (!checkButton.hidden) window.location.reload();
 });
 
-button.addEventListener('keydown', event => {
+checkButton.addEventListener('keydown', event => {
   if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
 });
 
@@ -41,27 +39,15 @@ async function waitForInstall(worker: ServiceWorker) {
   });
 }
 
-button.addEventListener('click', async () => {
-  button.disabled = true;
-  report('Checking…');
+async function checkForUpdate() {
+  if (checking || applying) return;
+  checking = true;
+  applyButton.hidden = true;
+  status.textContent = 'Checking…';
   try {
     const app = await registration;
     if (!app) {
-      report('Updates unavailable');
-      return;
-    }
-
-    if (button.textContent === 'Update now' && app.waiting && workers?.controller) {
-      applying = app.waiting;
-      report('Applying update…');
-      applying.postMessage('PHYSICS_QUEST_ACTIVATE_UPDATE');
-      window.setTimeout(() => {
-        if (reloadPending) return;
-        applying = undefined;
-        report('Still waiting. Check again or reopen online.');
-        button.textContent = 'Check for updates';
-        button.disabled = false;
-      }, 8000);
+      status.textContent = 'Updates unavailable';
       return;
     }
 
@@ -75,17 +61,43 @@ button.addEventListener('click', async () => {
     }
 
     const updateReady = Boolean(app.waiting && workers?.controller);
-    button.textContent = updateReady ? 'Update now' : 'Check for updates';
-    report(updateReady ? 'Update available' : 'Up to date');
+    applyButton.hidden = !updateReady;
+    status.textContent = updateReady ? 'Update available' : 'Up to date';
   } catch {
-    applying = undefined;
-    report(navigator.onLine ? 'Could not check. Try again.' : 'Offline. Connect and try again.');
+    status.textContent = navigator.onLine ? 'Could not check. Open the popup to try again.' : 'Offline. Connect and try again.';
   } finally {
-    if (!applying) button.disabled = false;
+    checking = false;
   }
+}
+
+checkButton.addEventListener('click', () => {
+  if (!dialog.open) dialog.showModal();
+  void checkForUpdate();
+});
+
+applyButton.addEventListener('click', async () => {
+  if (applying) return;
+  const app = await registration;
+  const worker = app?.waiting;
+  if (!worker || !workers?.controller) {
+    await checkForUpdate();
+    return;
+  }
+
+  applying = worker;
+  applyButton.disabled = true;
+  status.textContent = 'Applying update…';
+  worker.postMessage('PHYSICS_QUEST_ACTIVATE_UPDATE');
+  window.setTimeout(() => {
+    if (reloadPending) return;
+    applying = undefined;
+    status.textContent = 'Still waiting. Try again or reopen the game online.';
+    applyButton.disabled = false;
+  }, 8000);
 });
 
 export function showGameUpdates(visible: boolean) {
-  panel.hidden = !visible;
+  checkButton.hidden = !visible;
+  if (!visible && dialog.open) dialog.close();
   if (visible && reloadPending) window.location.reload();
 }

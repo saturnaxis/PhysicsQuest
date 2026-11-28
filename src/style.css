@@ -59,23 +59,6 @@
 #welcome-lion { object-fit: contain; image-rendering: pixelated; }
 .rotate-phone { display: grid; place-items: center; width: 54px; height: 34px; color: #ffd166; border: 3px solid currentColor; font-size: 22px; line-height: 1; }
 
-#first-expedition { display: none; }
-.touch-layout #first-expedition:not([hidden]) {
-  display: block;
-  position: absolute;
-  z-index: 1;
-  inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(100cqh, 56.25cqw) * .78);
-  inset-inline-start: calc((100cqw - min(100cqw, 177.778cqh)) / 2 + min(100cqw, 177.778cqh) * .05);
-  min-height: 44px;
-  padding: 0 12px;
-  border: 2px solid #ffe7a3;
-  border-radius: 6px;
-  background: #ffd166;
-  color: #07152f;
-  font: 800 13px system-ui, sans-serif;
-  touch-action: manipulation;
-}
-
 #game-shell {
   position: fixed;
   inset: 0;
@@ -153,7 +136,7 @@
 #card-buttons button.selected { border-color: #5ce1e6; background: #fff2c4; }
 
 #game { container-type: size; }
-#game-updates {
+#check-update {
   position: absolute;
   z-index: 1;
   inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(100cqh, 56.25cqw) * .045);
@@ -161,8 +144,6 @@
   transform: translateX(-50%);
   max-width: 35%;
   text-align: center;
-}
-#check-update {
   min-height: 44px;
   padding: 0 9px;
   border: 1px solid #5ce1e6;
@@ -173,11 +154,30 @@
   touch-action: manipulation;
   cursor: pointer;
 }
-#update-status {
-  margin: 2px 0 0;
-  color: #b9d4ef;
-  font-size: clamp(10px, 2.2cqh, 14px);
+.menu-dialog {
+  width: min(360px, 90vw);
+  max-height: 90dvh;
+  padding: 18px;
+  border: 2px solid #5ce1e6;
+  border-radius: 10px;
+  background: #07152f;
+  color: #fff;
 }
+.menu-dialog::backdrop { background: #020714b8; }
+.menu-dialog h2 { margin: 0 0 10px; color: #ffd166; font-size: 21px; }
+.menu-dialog p { margin: 8px 0; }
+#update-status { color: #b9d4ef; }
+.menu-dialog form { margin-top: 14px; }
+.menu-dialog button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #5ce1e6;
+  border-radius: 6px;
+  background: #17345c;
+  color: #fff;
+  font: 700 14px system-ui, sans-serif;
+}
+#apply-update { background: #ffd166; color: #07152f; }
 #discovery-announcements {
   position: absolute;
   z-index: 1;

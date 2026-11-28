@@ -56,7 +56,7 @@ Discoveries appear briefly below the upper-left HUD while you play. The Discover
 | Condensed Matter | Energy Boost, Exciton Shield, Mobility Enhancer |
 | Physics Education | Spring Launcher, Evidence Bonus, Motion Booster |
 
-**Evidence Bonus** doubles the next regular sample reward in Motion Laboratory or the next correct explanation reward in Learning Through Discovery.
+Jump boosts last 8 seconds and speed boosts last 9 seconds. Shields last up to 10 seconds and absorb one hit. **Evidence Bonus** lasts up to 10 seconds and doubles the next regular sample reward in Motion Laboratory or the next correct explanation reward in Learning Through Discovery.
 
 ## Install on a phone or tablet
 
@@ -64,7 +64,7 @@ Discoveries appear briefly below the upper-left HUD while you play. The Discover
 2. Launch the game from its home-screen icon and rotate to landscape. Hold a movement arrow with one thumb and tap **Jump** or **Scan** with the other. The Discovery Journal, lab answers, and mission results use touch-friendly buttons.
 3. For offline play, launch online first and allow the game and music to finish caching. To check the cache, turn on airplane mode and relaunch.
 
-On the main menu, select **Check for updates**, then **Update now** when one is available. The game restarts and shows the running version under the button. If your installed copy predates the update button, open it online so it can download the new build, then close all game tabs and windows and reopen it online.
+On the main menu, select **Check for updates**, then **Update now** when one is available. After the game restarts, open **Check for updates** again to confirm the running version in the dialog. If your installed copy predates the update button, open it online so it can download the new build, then close all game tabs and windows and reopen it online.
 
 ## Develop locally
 
@@ -93,7 +93,7 @@ When upgrading from the old workflow, remove the tracked `docs/` export with `gi
 
 ## Planetarium lobby and audio
 
-The planetarium lobby QR code opens the deployed game page on the visitor’s phone. Rotate to landscape, then tap **Play Exoplanet Explorer** or choose a research area and level. Installation is optional. Scores, avatar choice, volume, and completed-run counts are saved locally in the browser.
+The planetarium lobby QR code opens the deployed game page on the visitor’s phone. Rotate to landscape, then choose a research area and level. The game shows a short tip on the first visit. Installation is optional. Scores, avatar choice, volume, and completed-run counts are saved locally in the browser.
 
 Music defaults to 10% volume and adjusts in five-percentage-point steps. Browsers may require a click, tap, or keypress before music starts. The nine MP3s stream through HTML audio, with loudness compensation matched to −20.3 LUFS before the master volume. Scene changes fade music in over 750 ms and out over 500 ms. Short sound effects reuse a single audio context.
 

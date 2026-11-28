@@ -6,6 +6,29 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.04
+
+- Added original pixel-grid run, rise, fall, double-jump, and hurt poses for all four avatars, with a reduced-motion run pose.
+- Added biome-specific ground caps and ledges, distinct nuclear pasta artwork, and a subtle parallax layer in Surface & Crust.
+- Replaced sample spins with a brief pixel glint.
+
+## 0.6.03
+
+- Replaced large zone labels with brief entry notices, directional environmental markings, and compact indicators for active movement effects.
+- Distinguished hazard warning and active phases with shape and contrast, and reserved radiation names for scanner identification.
+- Redrew the three PER-2 demonstrations with recognizable falling balls, timed position marks, and paired force arrows on spring carts.
+
+## 0.6.02
+
+- Shortened power-ups to 8–10 seconds, including a 10-second window to use Evidence Bonus.
+- Checkpoint banners start lowered and rise in gold on first activation.
+- Discovered ledges block riders being carried sideways by nearby moving platforms when there is insufficient clearance.
+
+## 0.6.01
+
+- Moved the running version and update status into the update dialog.
+- Removed the duplicate Exoplanet Explorer button and replaced the permanent touch instruction with a one-time level-selection tip.
+
 ## 0.6.00 · Mobile QR launch
 
 - Added a branded portrait welcome, landscape rotation cue, and a direct start for Exoplanet Explorer alongside the eight-level menu.
