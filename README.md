@@ -8,14 +8,14 @@ See the [changelog](CHANGELOG.md) for release history and the development versio
 
 ## Play
 
-Open the GitHub Pages address shown under **Settings → Pages**. Select a research area and level, then collect **16 regular samples** and reach the research station. A clean run targets about three minutes. Allow four to six minutes for a first successful run.
+Open the GitHub Pages address shown under **Settings → Pages**. Select a research area and level, then collect **16 regular samples** and enter the research station’s exit portal. A clean run targets about three minutes. Allow four to six minutes for a first successful run.
 
 | Action | Keyboard | Gamepad | Mouse or touch |
 | --- | --- | --- | --- |
 | Browse research areas and levels | Up/down for areas, left/right for levels | Stick or D-pad | Select a tab or level card |
 | Start the selected level | Enter or Space | A | Select a level card |
 | Move | A/D or left/right arrows | Left stick | Hold an arrow |
-| Jump or double jump | Space, W, or up arrow | A | Tap **Jump**, then tap again in midair |
+| Jump or double jump | Space, W, or up arrow | A | Tap **Jump** for a hop, hold for height, or tap again in midair |
 | Toggle the research scanner | E | X | **Scan** |
 | Open the Discovery Journal (main menu) | J | — | **Discovery Journal** |
 | Pause or resume | P | | **Pause** or **Resume** on touchscreens |
@@ -29,6 +29,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 
 ### Samples, hazards, and scores
 
+- **Jump timing.** Tap for a short hop or hold for a full first jump. Press again in midair for a full double jump. There is a brief grace period after leaving a ledge and a short buffer for a jump pressed just before landing.
 - **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run.
 - **Secret samples.** Each is worth 750 points. The research station counts regular samples toward the required 16.
 - **Hazards.** A stomp from above can neutralize eligible enemies for 200 points. Watch the warning and recovery intervals around radiation-themed hazards and rotating pulsar beams.
@@ -90,6 +91,12 @@ The production build writes `dist/` and generates a service worker with the offl
 Under **Settings → Pages**, select **GitHub Actions** as the source. The workflow runs on pushes to `main` and can also be run manually from the Actions tab. It installs locked dependencies, runs the tests, builds the PWA with relative asset URLs, and publishes `dist/` as the Pages artifact. The generated service worker, icons, and audio are included automatically.
 
 When upgrading from the old workflow, remove the tracked `docs/` export with `git rm -r docs/` and commit its removal with the workflow update. Keep source assets in `public/`. The generated `dist/` folder is gitignored.
+
+## Publish a GitHub release
+
+Update the npm version and add a matching entry to `CHANGELOG.md`, then push to `main`. For example, npm version `0.6.10` publishes as `v0.6.10`, while a new milestone with npm version `0.7.0` publishes as `v0.7.00`. The workflow tests and builds the game once, then publishes it to Pages and creates a GitHub release for that tag with the changelog entry and a ready-to-host PWA ZIP. GitHub also attaches source archives for the tagged commit.
+
+An existing release is skipped on subsequent runs. The first run can publish the current version if it has no release yet. Earlier milestones are preserved once their own versioned commits are released. To publish a previous milestone, use its original release commit and build, since the current workflow only publishes the version in the build it just tested.
 
 ## Planetarium lobby and audio
 

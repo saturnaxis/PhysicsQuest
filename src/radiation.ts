@@ -10,6 +10,8 @@ export const RAYS:Record<RayKind,{label:string;symbol:string;color:number;shape:
   xray:{label:'X-RAY',symbol:'X',color:0xaeeaff,shape:'pulse',description:'X-rays can probe material structure.'}
 };
 export const RESEARCH_ENEMIES:Record<string,ReadonlyArray<{kind:RayKind;motion:EnemyMotion;name:string}>>={
+  'NS-1':[{kind:'alpha',motion:'patrol',name:'Alpha emitter'},{kind:'beta',motion:'oscillate',name:'Beta emitter'},{kind:'xray',motion:'emerge',name:'X-ray emitter'},{kind:'gamma',motion:'blink',name:'Gamma emitter'}],
+  'NS-2':[{kind:'beta',motion:'patrol',name:'Beta emitter'},{kind:'infrared',motion:'oscillate',name:'Infrared emitter'},{kind:'gamma',motion:'emerge',name:'Gamma emitter'},{kind:'xray',motion:'blink',name:'X-ray emitter'}],
   'CM-1':[{kind:'infrared',motion:'emerge',name:'Molecular vibration'},{kind:'xray',motion:'patrol',name:'Molecular defect'},{kind:'infrared',motion:'oscillate',name:'Vibration probe'},{kind:'xray',motion:'emerge',name:'Structure probe'}],
   'CM-2':[{kind:'infrared',motion:'trap',name:'Charge trap'},{kind:'xray',motion:'oscillate',name:'Recombination hazard'},{kind:'infrared',motion:'emerge',name:'Vibration probe'},{kind:'xray',motion:'patrol',name:'Structure probe'}],
   'PER-1':[{kind:'alpha',motion:'patrol',name:'Rolling cart'},{kind:'beta',motion:'oscillate',name:'Oscillator'},{kind:'gamma',motion:'emerge',name:'Pulsing source'},{kind:'infrared',motion:'blink',name:'Thermal signal'}],

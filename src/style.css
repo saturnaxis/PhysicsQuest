@@ -181,11 +181,12 @@
 #discovery-announcements {
   position: absolute;
   z-index: 1;
-  inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(100cqh, 56.25cqw) * .18);
+  inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(100cqh, 56.25cqw) * var(--discovery-top, .20));
   inset-inline-start: calc((100cqw - min(100cqw, 177.778cqh)) / 2 + min(100cqw, 177.778cqh) * .019);
   width: min(40cqw, 65cqh, 370px);
   pointer-events: none;
 }
+#game-shell.transit-monitor-visible { --discovery-top: .26; }
 #discovery-toast {
   padding: clamp(6px, 1.4cqh, 12px);
   border: 1px solid #5ce1e6;

@@ -6,6 +6,27 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.09
+
+- Added a 90 ms ledge grace period, 120 ms landing buffer, and variable first-jump height for keyboard, gamepad, and touch. Full jumps and double jumps retain their previous launch speeds.
+
+## 0.6.08
+
+- All eight levels now complete when the avatar enters the exit portal. Players can pass above it to collect remaining samples before finishing.
+
+## 0.6.07
+
+- Moved the last Transit Light Curve checkpoint to the platform before the final climb.
+- Added rotating pulsar beams and scanner-identifiable radiation antagonists to both neutron-star levels.
+
+## 0.6.06
+
+- Moved discovery messages below the shared HUD and gave the transit monitor extra clearance in Transit Light Curve.
+
+## 0.6.05
+
+- Restored movement instructions on the menu and added spacing for research-area labels and level-card text.
+
 ## 0.6.04
 
 - Added original pixel-grid run, rise, fall, double-jump, and hurt poses for all four avatars, with a reduced-motion run pose.
