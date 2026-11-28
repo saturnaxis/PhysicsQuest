@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.15
+
+- Improved contrast and labeling for Transit Light Curve landings and numbered the optional pasta route after scanning.
+- Added nearby warning tones and a visible pulsar warning icon. Cues remain readable with sound off and do not require flashing.
+
 ## 0.6.14
 
 - Redesigned pulsar art and added a lighthouse-style conical sweep. Only its bright inner sector deals damage while active.
