@@ -6,6 +6,12 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.10
+
+- Added smooth camera look-ahead with a short turn delay and marked the lower landings in Transit Light Curve.
+- Placed scanner bonus ledges at a reachable height with a clear approach from the ground.
+- PER experiment popups wait for the player to land, including when the station is crossed mid-jump.
+
 ## 0.6.09
 
 - Added a 90 ms ledge grace period, 120 ms landing buffer, and variable first-jump height for keyboard, gamepad, and touch. Full jumps and double jumps retain their previous launch speeds.

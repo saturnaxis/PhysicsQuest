@@ -1,0 +1,32 @@
+import { GROUND_SEGMENTS } from './gameData';
+
+export interface JumpObstacle {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export const BONUS_LEDGE_Y = 474;
+
+export function findBonusLedgeX(target: number, obstacles: JumpObstacle[], reserved: number[]) {
+  let best: number | undefined;
+  let bestDistance = Infinity;
+  for (const [start, end] of GROUND_SEGMENTS) {
+    for (let x = start + 110; x <= end - 110; x += 10) {
+      const distance = Math.abs(x - target);
+      if (distance >= bestDistance || reserved.some(other => Math.abs(x - other) < 150)) continue;
+
+      // Leave room to jump beside the solid ledge, then steer onto its top.
+      // Reserve the full sweep of a moving platform if it crosses this corridor.
+      const clear = (left: number, right: number) => obstacles.every(obstacle =>
+        obstacle.right <= left || obstacle.left >= right || obstacle.bottom <= 338 || obstacle.top >= 578,
+      );
+      if (clear(x - 104, x + 64) || clear(x - 64, x + 104)) {
+        best = x;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}

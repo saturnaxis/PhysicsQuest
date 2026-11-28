@@ -30,7 +30,8 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 ### Samples, hazards, and scores
 
 - **Jump timing.** Tap for a short hop or hold for a full first jump. Press again in midair for a full double jump. There is a brief grace period after leaving a ledge and a short buffer for a jump pressed just before landing.
-- **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run.
+- **Camera.** The viewpoint looks ahead in the direction of travel. Gold markers show where the upper route drops to lower platforms in Transit Light Curve.
+- **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run. Jump beside it from the ground, then steer onto the ledge.
 - **Secret samples.** Each is worth 750 points. The research station counts regular samples toward the required 16.
 - **Hazards.** A stomp from above can neutralize eligible enemies for 200 points. Watch the warning and recovery intervals around radiation-themed hazards and rotating pulsar beams.
 - **Checkpoints and scoring.** Checkpoints provide recovery points. Samples, powers, evidence, checkpoints, remaining health, and time under six minutes contribute to the score. The menu shows the five best scores saved in the current browser.
@@ -47,7 +48,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 | Condensed Matter | **CM-1 · Molecular Materials** | Cross zones where conjugation, ordered packing, and disorder affect the arcade model of carrier mobility. |
 | Condensed Matter | **CM-2 · Charge Transport** | Navigate electric fields, carrier hopping, traps, and donor–acceptor interfaces. |
 | Physics Education | **PER-1 · Motion Laboratory** | Compare motion regimes using a live position–time graph. |
-| Physics Education | **PER-2 · Learning Through Discovery** | Complete three predict–observe–explain stations. Choose an answer by tapping it, pressing 1/2, or selecting with left/right and confirming with Enter or gamepad A. A correct explanation earns 500 points before bonuses. |
+| Physics Education | **PER-2 · Learning Through Discovery** | Complete three predict–observe–explain stations. A station opens once you land. Choose an answer by tapping it, pressing 1/2, or selecting with left/right and confirming with Enter or gamepad A. A correct explanation earns 500 points before bonuses. |
 
 Discoveries appear briefly below the upper-left HUD while you play. The Discovery Journal on the main menu saves the full science explanations and arcade simplifications on your device. The alpha, beta, gamma, infrared, and X-ray hazards use stylized colors, distances, and timing. The neutron-star cards distinguish established findings from proposed interior models.
 
