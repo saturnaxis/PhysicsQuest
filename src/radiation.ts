@@ -66,3 +66,7 @@ export function pulsarCone(x: number, y: number, length: number, angle: number, 
     x3:x+Math.cos(right)*length, y3:y+Math.sin(right)*length,
   };
 }
+
+export function canStomp(motion?: EnemyMotion) {
+  return motion === undefined || motion === 'patrol' || motion === 'oscillate';
+}

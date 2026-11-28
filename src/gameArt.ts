@@ -17,10 +17,10 @@ type Joint = readonly [number, number];
 interface Pose { head: number; lean: number; feet: readonly [Joint, Joint]; hands: readonly [Joint, Joint] }
 const poses: Record<string, Pose> = {
   idle: { head: 0, lean: 0, feet: [[7,27],[13,27]], hands: [[4,21],[16,21]] },
-  run0: { head: 1, lean: 1, feet: [[3,27],[17,26]], hands: [[16,17],[4,21]] },
-  run1: { head: 0, lean: 1, feet: [[9,27],[12,24]], hands: [[13,18],[8,21]] },
-  run2: { head: 1, lean: 1, feet: [[17,26],[3,27]], hands: [[4,21],[16,17]] },
-  run3: { head: 0, lean: 1, feet: [[12,24],[9,27]], hands: [[8,21],[13,18]] },
+  run0: { head: 1, lean: 1, feet: [[3,27],[17,26]], hands: [[5,20],[17,17]] },
+  run1: { head: 0, lean: 1, feet: [[9,27],[12,24]], hands: [[7,19],[14,21]] },
+  run2: { head: 1, lean: 1, feet: [[17,26],[3,27]], hands: [[9,17],[12,20]] },
+  run3: { head: 0, lean: 1, feet: [[12,24],[9,27]], hands: [[6,21],[16,18]] },
   rise: { head: -1, lean: 0, feet: [[6,24],[15,26]], hands: [[4,13],[16,10]] },
   fall: { head: 0, lean: 0, feet: [[5,27],[15,27]], hands: [[2,15],[18,15]] },
   double: { head: 1, lean: 1, feet: [[6,23],[15,24]], hands: [[6,19],[16,17]] },
@@ -58,6 +58,12 @@ function paintAvatar(g: Graphics, avatar: Avatar, pose: Pose) {
     rect(0x78e6b6, hx+1, hy-2, 1, 3);
   }
 
+  if (avatar === 'lion') {
+    rect(ink, 2+x, 4+y, 18, 10);
+    rect(palette.hair, 3+x, 5+y, 16, 8);
+    rect(palette.hair, 4+x, 13+y, 4, 2);
+    rect(palette.hair, 15+x, 13+y, 3, 2);
+  }
   rect(ink, 5+x, 2+y, 12, 13);
   rect(ink, 3+x, 5+y, 16, 8);
   rect(palette.hair, 6+x, 3+y, 10, 11);
@@ -186,4 +192,74 @@ export function makeTerrainArt(g: Graphics, texture: Texture) {
       }
     });
   }
+}
+
+export function makeEnemyArt(g: Graphics, texture: Texture) {
+  const rect = (color: number, x: number, y: number, width: number, height: number) =>
+    g.fillStyle(color).fillRect(x * 2, y * 2, width * 2, height * 2);
+
+  texture('binaryEnemy', 64, 50, () => {
+    rect(ink, 1, 7, 30, 11);
+    rect(0x935b9f, 2, 9, 28, 7);
+    rect(ink, 4, 4, 12, 13);
+    rect(0xd48048, 5, 6, 10, 9);
+    rect(0xffd166, 6, 5, 8, 8);
+    rect(0xfff0ae, 7, 6, 3, 3);
+    rect(ink, 18, 10, 10, 11);
+    rect(0x528dca, 19, 12, 8, 8);
+    rect(0x83e4f5, 20, 11, 6, 6);
+    rect(0xf2fbff, 21, 12, 2, 2);
+  });
+
+  texture('noiseEnemy', 64, 50, () => {
+    rect(ink, 1, 8, 30, 9);
+    rect(ink, 6, 3, 20, 19);
+    rect(0x623b73, 3, 9, 26, 7);
+    rect(0x623b73, 8, 5, 16, 15);
+    rect(0xff8ec7, 4, 12, 7, 2);
+    rect(0xff8ec7, 9, 7, 3, 7);
+    rect(0xff8ec7, 12, 10, 3, 8);
+    rect(0xff8ec7, 15, 13, 3, 6);
+    rect(0xff8ec7, 17, 8, 3, 6);
+    rect(0xff8ec7, 20, 12, 8, 2);
+  });
+
+  texture('glitchEnemy', 64, 50, () => {
+    rect(ink, 1, 9, 30, 9);
+    rect(ink, 5, 3, 22, 19);
+    rect(0x364672, 7, 4, 16, 5);
+    rect(0x364672, 3, 9, 26, 7);
+    rect(0x364672, 7, 16, 17, 5);
+    rect(0x82dfed, 3, 9, 12, 3);
+    rect(0xff738f, 15, 12, 14, 3);
+    rect(0x82dfed, 8, 17, 11, 2);
+    rect(0xecf6ff, 19, 6, 5, 2);
+  });
+
+  texture('crustEnemy', 64, 50, () => {
+    rect(ink, 1, 9, 30, 11);
+    rect(ink, 5, 5, 21, 18);
+    rect(ink, 9, 2, 11, 6);
+    rect(0x665174, 3, 10, 26, 9);
+    rect(0x997e9f, 6, 7, 19, 10);
+    rect(0x997e9f, 10, 4, 9, 5);
+    rect(0xffca70, 14, 5, 3, 6);
+    rect(0xffca70, 14, 10, 6, 2);
+    rect(0xffca70, 18, 11, 2, 5);
+    rect(0xffca70, 16, 15, 3, 5);
+  });
+
+  texture('vortexEnemy', 64, 50, () => {
+    rect(ink, 2, 8, 28, 9);
+    rect(ink, 7, 4, 18, 17);
+    rect(ink, 11, 1, 10, 23);
+    rect(0x69d3e8, 4, 8, 8, 3);
+    rect(0x69d3e8, 8, 5, 11, 3);
+    rect(0x69d3e8, 17, 6, 7, 3);
+    rect(0x5394cf, 23, 9, 4, 7);
+    rect(0x5394cf, 16, 16, 10, 3);
+    rect(0x5394cf, 10, 14, 6, 4);
+    rect(0xff86ca, 12, 10, 9, 4);
+    rect(0xf5edff, 14, 10, 4, 2);
+  });
 }

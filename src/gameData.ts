@@ -9,8 +9,8 @@ export const TOKEN_GOAL=16;
 export const SECRET_SITES=[[1350,390],[4070,370],[6850,390]] as const;
 export const VOLUME_STEP=.05;
 export const RESEARCH_WORLDS=[
-  {name:'ASTRONOMY',subtitle:'4 space expeditions',color:0x17345c,levels:[{code:'EXO-1',scene:'level',title:'Exoplanet Explorer',subtitle:'Discover four classes of planet'},{code:'EXO-2',scene:'transit',title:'Transit Light Curve',subtitle:'Verify three starlight dips'},{code:'NS-1',scene:'neutron',title:'Surface & Crust',subtitle:'Explore nuclear pasta'},{code:'NS-2',scene:'core',title:'Core Descent',subtitle:'Investigate superfluid matter'}]},
-  {name:'CONDENSED MATTER',subtitle:'2 molecular expeditions',color:0x164c43,levels:[{code:'CM-1',scene:'molecules',title:'Molecular Materials',subtitle:'Explore organic semiconductors'},{code:'CM-2',scene:'charge',title:'Charge Transport',subtitle:'Navigate fields and traps'}]},
+  {name:'ASTRONOMY',subtitle:'4 space expeditions',color:0x17345c,levels:[{code:'EXO-1',scene:'level',title:'Exoplanet Explorer',subtitle:'Discover four classes of planet'},{code:'EXO-2',scene:'transit',title:'Transit Light Curve',subtitle:'Compare starlight dips'},{code:'NS-1',scene:'neutron',title:'Surface & Crust',subtitle:'Explore nuclear pasta'},{code:'NS-2',scene:'core',title:'Core Descent',subtitle:'Investigate superfluid matter'}]},
+  {name:'CONDENSED MATTER',subtitle:'2 molecular expeditions',color:0x164c43,levels:[{code:'CM-1',scene:'molecules',title:'Molecular Materials',subtitle:'Test how packing affects charge'},{code:'CM-2',scene:'charge',title:'Charge Transport',subtitle:'Test how traps delay charge'}]},
   {name:'PHYSICS EDUCATION',subtitle:'2 laboratory expeditions',color:0x4b315d,levels:[{code:'PER-1',scene:'motion',title:'Motion Laboratory',subtitle:'Graph velocity and position'},{code:'PER-2',scene:'discovery',title:'Learning Through Discovery',subtitle:'Predict, observe, explain'}]}
 ];
 export const adjustVolume=(volume:number,delta:number)=>Math.max(0,Math.min(1,Math.round((volume+delta)/VOLUME_STEP)*VOLUME_STEP));

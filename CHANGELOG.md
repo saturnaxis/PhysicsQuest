@@ -6,6 +6,22 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.18
+
+- Added optional research labs in EXO-2, CM-1, and CM-2. Compare simulated transit signals or run charge carriers side by side, then use the evidence to answer for 750 research points. All labs wait for a landing.
+- Mission recaps use the samples collected and the lab completed in that run. The time bonus now uses active play time at two points per second under six minutes.
+- Local high scores now keep the top five for each level. Legacy scores remain viewable under their original scoring rules.
+
+## 0.6.17
+
+- Radiation emitters, pulsar sweeps, and crustquakes keep their phase while the game is paused or a lab popup is open.
+- Hits knock the player away from the source. Nearby enemies show a stomp or dodge cue using the same rules as their collisions.
+- Redrew the five enemy sprites with distinct pixel silhouettes, corrected running arm positions on all avatars, and widened the Lion Scientist’s mane.
+
+## 0.6.16
+
+- Losing the final heart to a hit or a fall now ends the run and returns to the main menu after a brief message. The transition uses a fade unless reduced motion is enabled.
+
 ## 0.6.15
 
 - Improved contrast and labeling for Transit Light Curve landings and numbered the optional pasta route after scanning.

@@ -254,3 +254,67 @@
 #journal-entries section + section { border-top: 1px solid #42688a; padding-top: 12px; }
 #journal-entries p { margin: .5em 0; }
 #journal-entries p:last-child { color: #b9d4ef; }
+
+.science-comparison {
+  display: grid;
+  gap: 6px;
+  max-width: 510px;
+  margin: 0 auto 9px;
+}
+.science-comparison > div {
+  display: grid;
+  grid-template-columns: minmax(84px, 26%) 1fr;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+  font-size: clamp(12px, 3.6vh, 16px);
+}
+.science-comparison canvas {
+  width: 100%;
+  height: clamp(24px, 8vh, 40px);
+  background: #142b4c;
+  image-rendering: auto;
+  touch-action: auto;
+}
+.carrier-lane {
+  position: relative;
+  height: 24px;
+  margin-inline: 8px;
+  border-block-end: 2px solid #819fbb;
+  border-inline-end: 4px solid #ffd166;
+  background: repeating-linear-gradient(to right, #163259 0 2px, transparent 2px 12.5%);
+}
+.carrier-lane span, .carrier-lane i {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #8deeff;
+}
+.carrier-lane span { left: 0; z-index: 1; }
+.carrier-lane i {
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  rotate: 45deg;
+  background: #ff8bcf;
+}
+.carrier-comparison button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #8deeff;
+  border-radius: 6px;
+  color: #fff;
+  background: #17345c;
+  font: inherit;
+}
+.carrier-comparison p {
+  margin: 0;
+  color: #b9d4ef;
+  font-size: clamp(12px, 3.6vh, 16px);
+}
+.carrier-comparison p:empty, #card-visual:empty { display: none; }
