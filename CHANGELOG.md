@@ -6,6 +6,14 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.13
+
+- Surface & Crust introduces the emitter warning and pulsar sweep separately. Core Descent combines timed beams, emitters, and moving ledges. Hazard layouts keep their timing and spacing on replays.
+
+## 0.6.12
+
+- Brought the Left and Right touch buttons closer together and shifted Scan and Jump inward.
+
 ## 0.6.11
 
 - Moved touch controls to the lower sides, increased directional button spacing and edge clearance, and moved Pause to the top. The playfield uses more of the landscape screen.

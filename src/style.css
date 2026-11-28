@@ -22,10 +22,10 @@
 }
 .touch-layout #touch-controls .directions {
   left: var(--thumb-inset);
-  gap: clamp(18px, 3vw, 30px);
+  gap: clamp(10px, 1.6vw, 16px);
 }
 .touch-layout #touch-controls .actions {
-  right: var(--thumb-inset);
+  right: calc(var(--thumb-inset) + clamp(10px, 2vw, 20px));
   gap: 10px;
 }
 .touch-layout #touch-controls [data-control="pause"] {

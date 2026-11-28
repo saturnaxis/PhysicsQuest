@@ -43,8 +43,8 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 | --- | --- | --- |
 | Astronomy | **EXO-1 · Exoplanet Explorer** | Cross terrestrial, super-Earth, Neptune-like, and gas-giant zones with different environments and hazards. |
 | Astronomy | **EXO-2 · Transit Light Curve** | Move between upper full-starlight platforms and lower in-transit platforms. Record three dips to compare depth, period, and duration. Background binaries, stellar noise, and instrumental glitches represent false positives. |
-| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. |
-| Astronomy | **NS-2 · Core Descent** | Navigate currents and vortices while exploring models of the superfluid outer core and the uncertain inner core. |
+| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. |
+| Astronomy | **NS-2 · Core Descent** | Navigate currents and vortices while exploring models of the superfluid outer core and the uncertain inner core. Time moving-ledge crossings around combined beam and emitter hazards. |
 | Condensed Matter | **CM-1 · Molecular Materials** | Cross zones where conjugation, ordered packing, and disorder affect the arcade model of carrier mobility. |
 | Condensed Matter | **CM-2 · Charge Transport** | Navigate electric fields, carrier hopping, traps, and donor–acceptor interfaces. |
 | Physics Education | **PER-1 · Motion Laboratory** | Compare motion regimes using a live position–time graph. |

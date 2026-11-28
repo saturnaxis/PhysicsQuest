@@ -10,7 +10,7 @@ export const RAYS:Record<RayKind,{label:string;symbol:string;color:number;shape:
   xray:{label:'X-RAY',symbol:'X',color:0xaeeaff,shape:'pulse',description:'X-rays can probe material structure.'}
 };
 export const RESEARCH_ENEMIES:Record<string,ReadonlyArray<{kind:RayKind;motion:EnemyMotion;name:string}>>={
-  'NS-1':[{kind:'alpha',motion:'patrol',name:'Alpha emitter'},{kind:'beta',motion:'oscillate',name:'Beta emitter'},{kind:'xray',motion:'emerge',name:'X-ray emitter'},{kind:'gamma',motion:'blink',name:'Gamma emitter'}],
+  'NS-1':[{kind:'alpha',motion:'emerge',name:'Alpha emitter'},{kind:'beta',motion:'oscillate',name:'Beta emitter'},{kind:'xray',motion:'emerge',name:'X-ray emitter'},{kind:'gamma',motion:'blink',name:'Gamma emitter'}],
   'NS-2':[{kind:'beta',motion:'patrol',name:'Beta emitter'},{kind:'infrared',motion:'oscillate',name:'Infrared emitter'},{kind:'gamma',motion:'emerge',name:'Gamma emitter'},{kind:'xray',motion:'blink',name:'X-ray emitter'}],
   'CM-1':[{kind:'infrared',motion:'emerge',name:'Molecular vibration'},{kind:'xray',motion:'patrol',name:'Molecular defect'},{kind:'infrared',motion:'oscillate',name:'Vibration probe'},{kind:'xray',motion:'emerge',name:'Structure probe'}],
   'CM-2':[{kind:'infrared',motion:'trap',name:'Charge trap'},{kind:'xray',motion:'oscillate',name:'Recombination hazard'},{kind:'infrared',motion:'emerge',name:'Vibration probe'},{kind:'xray',motion:'patrol',name:'Structure probe'}],
@@ -20,3 +20,36 @@ export const RESEARCH_ENEMIES:Record<string,ReadonlyArray<{kind:RayKind;motion:E
 export const rayPhase=(elapsed:number,offset=0)=>{const elapsedCycle=((elapsed+offset)%6000+6000)%6000;return elapsedCycle<2600?'rest':elapsedCycle<3700?'warning':elapsedCycle<4700?'active':'recovery'};
 export const rayProgress=(elapsed:number,offset=0)=>Math.max(0,Math.min(1,((((elapsed+offset)%6000+6000)%6000)-3700)/1000));
 export const secretCollisionEnabled=(revealed:boolean)=>revealed;
+
+// The first descent introduces one hazard at a time. Core sectors put beams
+// and emitters in the same stretch as moving ledges, with staggered phases.
+export const NEUTRON_ENCOUNTERS = {
+  'NS-1': {
+    emitters: [1470, 4130, 5720, 7820],
+    beams: [
+      {x: 3120, length: 470, offset: 0, safeMs: 3400, warningMs: 1650, activeMs: 950},
+      {x: 6030, length: 490, offset: 1800, safeMs: 3200, warningMs: 1400, activeMs: 1350},
+    ],
+  },
+  'NS-2': {
+    emitters: [1540, 3480, 5960, 7820],
+    beams: [
+      {x: 3410, length: 520, offset: 1200, safeMs: 2700, warningMs: 1250, activeMs: 1750},
+      {x: 5900, length: 530, offset: 2350, safeMs: 2600, warningMs: 1250, activeMs: 1850},
+    ],
+  },
+} as const;
+
+export type NeutronLevel = keyof typeof NEUTRON_ENCOUNTERS;
+export type NeutronBeam = (typeof NEUTRON_ENCOUNTERS)[NeutronLevel]['beams'][number];
+
+export function neutronSweep(elapsed: number, beam: NeutronBeam, reverse: boolean) {
+  const period = beam.safeMs + beam.warningMs + beam.activeMs;
+  const cycle = (Math.max(0, elapsed) + beam.offset) % period;
+  const activeTime = cycle - beam.safeMs - beam.warningMs;
+  const active = activeTime >= 0;
+  const warning = !active && cycle >= beam.safeMs;
+  const direction = reverse ? -1 : 1;
+  const angle = 90 + direction * (45 - 90 * Math.max(0, activeTime) / beam.activeMs);
+  return {active, warning, angle};
+}
