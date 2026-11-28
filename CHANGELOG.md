@@ -6,6 +6,17 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.23
+
+- Rebuilt the eight secret research rooms as walk-in platforming spaces. Climb to a field document, then land on switches from above to operate the themed apparatus.
+- The Lost Signal Relay adds a timed stomp. Players walk into the unlocked sky portal or use the hatch to return beside the entrance.
+
+## 0.6.22
+
+- Gave each expedition its own terrain and checkpoint layout and set sample goals from 12 to 18. Added optional ledge routes in the materials and teaching labs.
+- Replaced visible scanner labels with subtle glints and varied bonus ledge approaches on replays. Scanning remains free with the existing cooldown.
+- Gave emitters distinct warning, firing, and recovery rhythms. Charge Transport introduces Trap Release, a power-up that prevents trap slowdown for nine seconds.
+
 ## 0.6.21
 
 - Added a hidden research room to every expedition. The eight puzzles cover planet size, transit timing, nuclear pasta, superfluid vortices, molecular connections, charge collection, motion graphs, and fair experiments.

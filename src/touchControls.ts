@@ -70,10 +70,12 @@ export const touchControls = {
     pauseButton.textContent = paused ? 'Resume' : 'Pause';
   },
   setEnter(available: boolean) {
-    const label = available ? 'Enter' : 'Scan';
-    if (scanButton.textContent === label) return;
-    scanButton.textContent = label;
-    scanButton.setAttribute('aria-label', available ? 'Enter secret room' : 'Scan');
+    this.setAction(available ? 'Enter' : 'Scan', available ? 'Enter secret room' : 'Scan');
+  },
+  setAction(label: string, ariaLabel: string, available = true) {
+    scanButton.hidden = !available;
+    if (scanButton.textContent !== label) scanButton.textContent = label;
+    if (scanButton.getAttribute('aria-label') !== ariaLabel) scanButton.setAttribute('aria-label', ariaLabel);
   },
   isHeld(control: Control) {
     return [...held.values()].includes(control);

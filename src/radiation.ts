@@ -17,8 +17,34 @@ export const RESEARCH_ENEMIES:Record<string,ReadonlyArray<{kind:RayKind;motion:E
   'PER-1':[{kind:'alpha',motion:'patrol',name:'Rolling cart'},{kind:'beta',motion:'oscillate',name:'Oscillator'},{kind:'gamma',motion:'emerge',name:'Pulsing source'},{kind:'infrared',motion:'blink',name:'Thermal signal'}],
   'PER-2':[{kind:'beta',motion:'patrol',name:'Misconception'},{kind:'xray',motion:'blink',name:'Measurement glitch'},{kind:'alpha',motion:'emerge',name:'Particle source'},{kind:'gamma',motion:'oscillate',name:'Wave signal'}]
 };
-export const rayPhase=(elapsed:number,offset=0)=>{const elapsedCycle=((elapsed+offset)%6000+6000)%6000;return elapsedCycle<2600?'rest':elapsedCycle<3700?'warning':elapsedCycle<4700?'active':'recovery'};
-export const rayProgress=(elapsed:number,offset=0)=>Math.max(0,Math.min(1,((((elapsed+offset)%6000+6000)%6000)-3700)/1000));
+type EmitterTiming = { rest: number; warning: number; active: number; recovery: number };
+const DEFAULT_EMITTER_TIMING: EmitterTiming = { rest: 2600, warning: 1100, active: 1000, recovery: 1300 };
+const emitterRhythms: Record<RayKind, EmitterTiming> = {
+  alpha: { rest: 2450, warning: 1150, active: 850, recovery: 1300 },
+  beta: { rest: 2050, warning: 1100, active: 900, recovery: 1300 },
+  gamma: { rest: 2800, warning: 1450, active: 1300, recovery: 1550 },
+  infrared: { rest: 2250, warning: 1300, active: 1150, recovery: 1300 },
+  xray: { rest: 2650, warning: 1250, active: 850, recovery: 1400 },
+};
+
+export function emitterTiming(kind: RayKind) {
+  return emitterRhythms[kind];
+}
+
+function emitterAge(elapsed: number, offset: number, timing: EmitterTiming) {
+  const period = timing.rest + timing.warning + timing.active + timing.recovery;
+  return ((elapsed + offset) % period + period) % period;
+}
+
+export function rayPhase(elapsed: number, offset = 0, timing = DEFAULT_EMITTER_TIMING) {
+  const age = emitterAge(elapsed, offset, timing);
+  const start = timing.rest + timing.warning;
+  return age < timing.rest ? 'rest' : age < start ? 'warning' : age < start + timing.active ? 'active' : 'recovery';
+}
+
+export function rayProgress(elapsed: number, offset = 0, timing = DEFAULT_EMITTER_TIMING) {
+  return Math.max(0, Math.min(1, (emitterAge(elapsed, offset, timing) - timing.rest - timing.warning) / timing.active));
+}
 export const secretCollisionEnabled=(revealed:boolean)=>revealed;
 
 // The first descent introduces one hazard at a time. Core sectors put beams

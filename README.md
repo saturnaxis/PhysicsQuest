@@ -8,7 +8,7 @@ See the [changelog](CHANGELOG.md) for release history and the development versio
 
 ## Play
 
-Open the GitHub Pages address shown under **Settings → Pages**. Select a research area and level, then collect **16 regular samples** and enter the research station’s exit portal. A clean run targets about three minutes. Allow four to six minutes for a first successful run.
+Open the GitHub Pages address shown under **Settings → Pages**. Select a research area and level, then collect the level’s required regular samples shown on the level card and HUD and enter the research station’s exit portal. A clean run targets about three minutes. Allow four to six minutes for a first successful run.
 
 | Action | Keyboard | Gamepad | Mouse or touch |
 | --- | --- | --- | --- |
@@ -32,14 +32,14 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 - **Jump timing.** Tap for a short hop or hold for a full first jump. Press again in midair for a full double jump. There is a brief grace period after leaving a ledge and a short buffer for a jump pressed just before landing.
 - **Camera.** The viewpoint looks ahead in the direction of travel. Gold markers show where the upper route drops to lower platforms in Transit Light Curve.
 - **Pulsar sweeps.** The amber outline warns of an upcoming sweep. Only the bright inner cone can deal damage.
-- **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run. Jump beside it from the ground, then steer onto the ledge.
-- **Secret samples.** Each is worth 750 points. The research station counts regular samples toward the required 16.
+- **Scanner.** Look for small glints, then scan to reveal nearby secret ledges and optional samples or to identify nearby hazards. Scanning is free. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run. Jump beside it from the ground, then steer onto the ledge.
+- **Secret samples.** Each is worth 750 points. The research station counts regular samples toward its sample goal.
 - **Hazards.** Stomping a roaming enemy from above earns 200 points. Use the warning rings and beam outlines to time crossings around emitters and pulsars. Radiation emitters and pulsar beams hold their timing during pauses and lab popups.
 - **Checkpoints and scoring.** A fall costs one heart and 100 points. If you still have hearts, you return to the last checkpoint. At zero hearts, the run ends and you return to the main menu. Samples, powers, evidence, checkpoints, remaining health, and time under six minutes contribute to the score.
-- **Replay.** A successful finish advances the saved layout for that level. Eligible ledges, paired samples, power-ups, hazards, and secret sites can move on the next run. Checkpoints, major routes, research stations, and the transit platforms stay in place.
+- **Replay.** A successful finish advances the saved layout for that level. Eligible ledges, paired samples, power-ups, and hazards can move on the next run. Scanner glints lead to different nearby approaches on replays. Checkpoints, major routes, research stations, and the transit platforms stay in place.
 - **Research labs and scoring.** Optional labs in EXO-2, CM-1, and CM-2 award 750 points for interpreting evidence. The smaller time bonus excludes pauses and lab popups. Mission recaps use the samples collected that run. Browse per-level top fives with the score panel arrows (H on keyboard), and use Show legacy scores (L) to see earlier records.
 
-- **Secret research rooms.** Each expedition hides a hatch in its scenery. Scan nearby for a clue and approach the hatch. Press the same control again when it reads **Enter** (E on keyboard or X on gamepad). Solve the puzzle for 750 points and a sky-portal shortcut roughly one-fifth of the level ahead. **Leave room** returns beside the hatch for another attempt. Use Tab or arrow keys on keyboard, or the stick/D-pad and A on gamepad, to operate the puzzle.
+- **Secret research rooms.** Each expedition hides a hatch in its scenery. Scan nearby for a clue, then approach and press **Enter** (E on keyboard or X on gamepad). Use the regular movement and jump controls to reach the field document and land on the puzzle switches from above. Solving earns 750 points and opens a walk-in sky portal roughly one-fifth of the level ahead. Return to the hatch and press **Leave**, E, or X to go back to the same spot. Escape or gamepad B also returns to the entrance.
 
 ## Research areas
 
@@ -47,10 +47,10 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 | --- | --- | --- |
 | Astronomy | **EXO-1 · Exoplanet Explorer** | Cross terrestrial, super-Earth, Neptune-like, and gas-giant zones with different environments and hazards. |
 | Astronomy | **EXO-2 · Transit Light Curve** | Move between upper full-starlight platforms and lower in-transit platforms. Record dips along the route, then compare two telescope signals in an optional lab near the exit. Ground-level false-positive antagonists send long-range bursts up toward the ledges. Dotted paths show the upcoming spread. |
-| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. Scan near the gold beacon to reveal an optional high route to a bonus sample. |
+| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. Scan near the glints to reveal an optional high route to a bonus sample. |
 | Astronomy | **NS-2 · Core Descent** | Navigate currents and vortices while exploring models of the superfluid outer core and the uncertain inner core. Time moving-ledge crossings around combined beam and emitter hazards. |
 | Condensed Matter | **CM-1 · Molecular Materials** | Compare how far charge travels on ordered and disordered tracks, then cross zones with different mobility. |
-| Condensed Matter | **CM-2 · Charge Transport** | Compare how a trap delays charge collection, then navigate fields, hopping, and donor–acceptor interfaces. |
+| Condensed Matter | **CM-2 · Charge Transport** | Compare how a trap delays charge collection, then navigate fields, hopping, and donor–acceptor interfaces. Trap Release prevents trap slowdowns for nine seconds. |
 | Physics Education | **PER-1 · Motion Laboratory** | Compare motion regimes using a live position–time graph. |
 | Physics Education | **PER-2 · Learning Through Discovery** | Complete three predict–observe–explain stations. A station opens once you land. Choose an answer by tapping it, pressing 1/2, or selecting with left/right and confirming with Enter or gamepad A. A correct explanation earns 500 points before bonuses. |
 

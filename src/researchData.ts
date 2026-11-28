@@ -14,6 +14,14 @@ export const RESEARCH_LESSONS:Record<string,Discovery>={
   evidence:{title:'Prediction, observation, explanation',body:'Physics education researchers study how learners reason. Predicting an outcome, observing evidence, and explaining it can reveal and refine a mental model.',arcade:'The mini experiments are simplified learning activities, not measurements of an individual student’s ability.'}
 };
 export const makeResearchLedges=(variant:number)=>GROUND_SEGMENTS.flatMap(([start,end],i)=>[[start+205,490-(i%3)*25,0],[end-155,435-((i+variant)%3)*25,(i+variant)%3===1?65:0]] as [number,number,number][]);
+// Side routes offer extra samples. The main floor and its checkpoints stay fixed on replays.
+export const researchRouteLedges: Readonly<Record<string, readonly (readonly [number, number, number])[]>> = {
+  'CM-1': [[2650,514,0],[2790,445,0],[2940,375,0],[3100,345,0]],
+  'CM-2': [[1980,492,0],[2130,400,0],[2280,343,0]],
+  'PER-1': [[5620,523,0],[5875,407,50],[6090,335,75],[6250,290,0]],
+  'PER-2': [[1110,487,0],[1300,385,0],[1550,478,0],[1830,385,0]],
+};
+
 export const EXPERIMENTS=[
   {x:650,title:'FALLING OBJECTS',prediction:'Without air resistance, which object reaches the floor first?',options:['Heavier object','Both together'],correct:1,observation:'Both reach the floor together.',explanation:'Why do they arrive together?',explanations:['Same gravitational acceleration','Heavier objects have no gravity'],answer:0},
   {x:4900,title:'CONSTANT VELOCITY',prediction:'A cart rolls at constant velocity. What is its net force?',options:['Zero','Forward push'],correct:0,observation:'The cart covers equal distances in equal times.',explanation:'What does the observation tell us?',explanations:['Velocity is changing','Acceleration is zero'],answer:1},

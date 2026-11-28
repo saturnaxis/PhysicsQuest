@@ -35,8 +35,6 @@ export function setCardNote(detail: string) {
 }
 
 export function hideCard() {
-  card.classList.remove('secret-room-open');
-  card.style.removeProperty('--room-accent');
   card.hidden = true;
   visual.replaceChildren();
   buttons.replaceChildren();

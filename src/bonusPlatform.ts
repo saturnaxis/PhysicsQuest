@@ -1,4 +1,5 @@
 import { GROUND_SEGMENTS } from './gameData';
+import type { GroundRange } from './levelRoutes';
 
 export interface JumpObstacle {
   left: number;
@@ -9,10 +10,10 @@ export interface JumpObstacle {
 
 export const BONUS_LEDGE_Y = 474;
 
-export function findBonusLedgeX(target: number, obstacles: JumpObstacle[], reserved: number[]) {
+export function findBonusLedgeX(target: number, obstacles: JumpObstacle[], reserved: number[], ground: readonly GroundRange[] = GROUND_SEGMENTS) {
   let best: number | undefined;
   let bestDistance = Infinity;
-  for (const [start, end] of GROUND_SEGMENTS) {
+  for (const [start, end] of ground) {
     for (let x = start + 110; x <= end - 110; x += 10) {
       const distance = Math.abs(x - target);
       if (distance >= bestDistance || reserved.some(other => Math.abs(x - other) < 150)) continue;

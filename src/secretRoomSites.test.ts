@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_SEGMENTS, RESEARCH_WORLDS, WORLD_WIDTH } from './gameData';
+import { RESEARCH_WORLDS, WORLD_WIDTH } from './gameData';
 import { ROOM_DROP_CLEARANCE, ROOM_DROP_Y, ROOM_LAND_Y, secretRoomSites } from './secretRoomSites';
+import { levelRoutes } from './levelRoutes';
 import { protectedXs } from './variety';
 
 describe('secret room sites', () => {
@@ -11,7 +12,7 @@ describe('secret room sites', () => {
       expect(site.landing - site.entrance).toBeLessThanOrEqual(WORLD_WIDTH * .23);
       for (const x of [site.entrance, site.landing]) {
         expect(protectedXs(code)).toContain(x);
-        expect(GROUND_SEGMENTS.some(([start, end]) =>
+        expect(levelRoutes[code].ground.some(([start, end]) =>
           x >= start + ROOM_DROP_CLEARANCE && x <= end - ROOM_DROP_CLEARANCE,
         )).toBe(true);
       }
