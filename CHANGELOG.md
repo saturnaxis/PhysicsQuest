@@ -6,6 +6,10 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.11
+
+- Moved touch controls to the lower sides, increased directional button spacing and edge clearance, and moved Pause to the top. The playfield uses more of the landscape screen.
+
 ## 0.6.10
 
 - Added smooth camera look-ahead with a short turn delay and marked the lower landings in Transit Light Curve.

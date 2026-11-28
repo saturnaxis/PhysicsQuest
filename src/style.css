@@ -4,28 +4,47 @@
 
 .touch-layout canvas { touch-action: none; }
 .touch-layout #touch-controls:not([hidden]) {
+  display: block;
   position: absolute;
   z-index: 2;
-  /* Keep thumb targets clear of the screen edges, including on notched phones. */
-  --touch-side-gap: clamp(24px, 5vw, 44px);
-  left: calc(env(safe-area-inset-left) + var(--touch-side-gap));
-  right: calc(env(safe-area-inset-right) + var(--touch-side-gap));
-  bottom: calc(env(safe-area-inset-bottom) + clamp(18px, 5dvh, 28px));
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  --thumb-inset: clamp(34px, 6vw, 64px);
+  --thumb-bottom: clamp(14px, 4dvh, 24px);
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.touch-layout #touch-controls .directions, .touch-layout #touch-controls .actions { display: flex; gap: 8px; }
+.touch-layout #touch-controls .directions,
+.touch-layout #touch-controls .actions {
+  position: absolute;
+  bottom: var(--thumb-bottom);
+  display: flex;
+}
+.touch-layout #touch-controls .directions {
+  left: var(--thumb-inset);
+  gap: clamp(18px, 3vw, 30px);
+}
+.touch-layout #touch-controls .actions {
+  right: var(--thumb-inset);
+  gap: 10px;
+}
+.touch-layout #touch-controls [data-control="pause"] {
+  position: absolute;
+  top: 8px;
+  right: calc(100px + max(0px, (100% - (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9) / 2));
+  min-width: 76px;
+}
+@media (max-width: 480px) {
+  .touch-layout #touch-controls:not([hidden]) { --thumb-inset: 34px; }
+  .touch-layout #touch-controls [data-control="pause"] { right: 86px; }
+}
 .touch-layout #touch-controls button {
   min-width: 48px;
   min-height: 48px;
   padding: 0 12px;
   border: 2px solid #5ce1e6;
   border-radius: 12px;
-  background: #07152fad;
+  background: #07152f99;
   color: white;
   font: 800 15px system-ui, sans-serif;
   pointer-events: auto;
@@ -73,9 +92,9 @@
   height: auto;
   background: #050a20;
 }
-@media (orientation: landscape) {
+@media (orientation: landscape) and (max-aspect-ratio: 19/9) {
   .touch-layout #game-shell.playing #game {
-    bottom: calc(env(safe-area-inset-bottom) + clamp(18px, 5dvh, 28px) + 52px);
+    bottom: calc(env(safe-area-inset-bottom) + 22px);
   }
 }
 #fullscreen {
