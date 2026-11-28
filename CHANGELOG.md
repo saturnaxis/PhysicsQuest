@@ -6,6 +6,21 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.21
+
+- Added a hidden research room to every expedition. The eight puzzles cover planet size, transit timing, nuclear pasta, superfluid vortices, molecular connections, charge collection, motion graphs, and fair experiments.
+- Scan near a hatch to reveal it or approach closely to enter. Solving a room earns 750 points once per run and opens a sky portal roughly one-fifth of the level ahead. Leaving early returns to the entrance.
+- Each sky portal descends onto reserved solid ground. The shortcut keeps the current run, including health, samples, score, and the last checkpoint.
+
+## 0.6.20
+
+- Transit Light Curve antagonists fire long-range volleys in a randomized upward fan. Dotted warning paths show where the shots will travel, including onto elevated routes.
+
+## 0.6.19
+
+- Separated data coins, power-ups, and antagonists on first runs and replays. Transit Light Curve reserves its elevated routes for data and moves supplies and antagonists to ground level.
+- Restored world-space zone signs and removed the fixed effect notices and proximity-based Stomp and Dodge prompts.
+
 ## 0.6.18
 
 - Added optional research labs in EXO-2, CM-1, and CM-2. Compare simulated transit signals or run charge carriers side by side, then use the evidence to answer for 750 research points. All labs wait for a landing.

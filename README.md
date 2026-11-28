@@ -34,17 +34,19 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 - **Pulsar sweeps.** The amber outline warns of an upcoming sweep. Only the bright inner cone can deal damage.
 - **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run. Jump beside it from the ground, then steer onto the ledge.
 - **Secret samples.** Each is worth 750 points. The research station counts regular samples toward the required 16.
-- **Hazards.** A nearby **STOMP** cue marks an enemy you can neutralize from above for 200 points. Give hazards marked **DODGE** room. Radiation emitters and pulsar beams hold their timing during pauses and lab popups.
+- **Hazards.** Stomping a roaming enemy from above earns 200 points. Use the warning rings and beam outlines to time crossings around emitters and pulsars. Radiation emitters and pulsar beams hold their timing during pauses and lab popups.
 - **Checkpoints and scoring.** A fall costs one heart and 100 points. If you still have hearts, you return to the last checkpoint. At zero hearts, the run ends and you return to the main menu. Samples, powers, evidence, checkpoints, remaining health, and time under six minutes contribute to the score.
 - **Replay.** A successful finish advances the saved layout for that level. Eligible ledges, paired samples, power-ups, hazards, and secret sites can move on the next run. Checkpoints, major routes, research stations, and the transit platforms stay in place.
 - **Research labs and scoring.** Optional labs in EXO-2, CM-1, and CM-2 award 750 points for interpreting evidence. The smaller time bonus excludes pauses and lab popups. Mission recaps use the samples collected that run. Browse per-level top fives with the score panel arrows (H on keyboard), and use Show legacy scores (L) to see earlier records.
+
+- **Secret research rooms.** Each expedition hides a hatch in its scenery. Scan nearby for a clue and approach the hatch. Press the same control again when it reads **Enter** (E on keyboard or X on gamepad). Solve the puzzle for 750 points and a sky-portal shortcut roughly one-fifth of the level ahead. **Leave room** returns beside the hatch for another attempt. Use Tab or arrow keys on keyboard, or the stick/D-pad and A on gamepad, to operate the puzzle.
 
 ## Research areas
 
 | Area | Level | What you do |
 | --- | --- | --- |
 | Astronomy | **EXO-1 · Exoplanet Explorer** | Cross terrestrial, super-Earth, Neptune-like, and gas-giant zones with different environments and hazards. |
-| Astronomy | **EXO-2 · Transit Light Curve** | Move between upper full-starlight platforms and lower in-transit platforms. Record dips along the route, then compare two telescope signals in an optional lab near the exit. Background binaries, stellar noise, and instrumental glitches represent false positives. |
+| Astronomy | **EXO-2 · Transit Light Curve** | Move between upper full-starlight platforms and lower in-transit platforms. Record dips along the route, then compare two telescope signals in an optional lab near the exit. Ground-level false-positive antagonists send long-range bursts up toward the ledges. Dotted paths show the upcoming spread. |
 | Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. Scan near the gold beacon to reveal an optional high route to a bonus sample. |
 | Astronomy | **NS-2 · Core Descent** | Navigate currents and vortices while exploring models of the superfluid outer core and the uncertain inner core. Time moving-ledge crossings around combined beam and emitter hazards. |
 | Condensed Matter | **CM-1 · Molecular Materials** | Compare how far charge travels on ordered and disordered tracks, then cross zones with different mobility. |

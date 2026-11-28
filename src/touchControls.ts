@@ -2,6 +2,7 @@ type Control = 'left' | 'right' | 'pause' | 'scan' | 'jump';
 
 const panel = document.querySelector<HTMLDivElement>('#touch-controls')!;
 const pauseButton = panel.querySelector<HTMLButtonElement>('[data-control="pause"]')!;
+const scanButton = panel.querySelector<HTMLButtonElement>('[data-control="scan"]')!;
 const touchPointer = matchMedia('(any-pointer: coarse)');
 const enableTouchLayout = () => document.documentElement.classList.add('touch-layout');
 if (navigator.maxTouchPoints > 0 || touchPointer.matches) enableTouchLayout();
@@ -59,6 +60,7 @@ export const touchControls = {
   },
   detach() {
     pause = undefined;
+    this.setEnter(false);
     this.show(false);
   },
   show(visible: boolean, paused = false) {
@@ -66,6 +68,12 @@ export const touchControls = {
     panel.hidden = !visible;
     panel.classList.toggle('paused', paused);
     pauseButton.textContent = paused ? 'Resume' : 'Pause';
+  },
+  setEnter(available: boolean) {
+    const label = available ? 'Enter' : 'Scan';
+    if (scanButton.textContent === label) return;
+    scanButton.textContent = label;
+    scanButton.setAttribute('aria-label', available ? 'Enter secret room' : 'Scan');
   },
   isHeld(control: Control) {
     return [...held.values()].includes(control);

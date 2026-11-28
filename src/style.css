@@ -318,3 +318,77 @@
   font-size: clamp(12px, 3.6vh, 16px);
 }
 .carrier-comparison p:empty, #card-visual:empty { display: none; }
+
+.secret-puzzle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 6px 0 12px;
+  padding: 8px;
+  border: 1px solid var(--room-accent);
+  border-radius: 8px;
+  background: #101d39;
+}
+.secret-puzzle > :is(div, canvas, p) { flex: 1 0 100%; }
+.secret-puzzle canvas {
+  width: min(100%, 384px);
+  height: auto;
+  max-height: 25dvh;
+  object-fit: contain;
+  touch-action: auto;
+}
+.secret-puzzle button {
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid var(--room-accent);
+  border-radius: 5px;
+  background: #17345c;
+  color: #f2f7ff;
+  font: 700 clamp(13px, 3.7vh, 16px) system-ui, sans-serif;
+  touch-action: manipulation;
+}
+.secret-puzzle button:disabled { opacity: .55; }
+.secret-puzzle :is(.room-model, .room-feedback) {
+  margin: 0;
+  color: #d8edff;
+  font-size: clamp(13px, 3.7vh, 16px);
+}
+.secret-puzzle :is(.room-model, .room-feedback):empty { display: none; }
+
+#game-card.secret-room-open:not([hidden]) {
+  background:
+    radial-gradient(ellipse at center, #263455 3%, transparent 75%),
+    repeating-linear-gradient(90deg, #0b162b 0 3px, #080f21 3px 48px);
+}
+.secret-room-open .card-panel {
+  border-color: var(--room-accent);
+  background: #10192d;
+}
+
+.room-tracks {
+  display: grid;
+  gap: 4px;
+  padding: 3px 10px;
+}
+.room-track {
+  position: relative;
+  height: 22px;
+  border-block-end: 2px solid #506f91;
+  background: repeating-linear-gradient(90deg, #29415f 0 2px, transparent 2px 13%);
+}
+.room-track span {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--room-accent);
+  color: #10192d;
+  font-weight: 800;
+}
