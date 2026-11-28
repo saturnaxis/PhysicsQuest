@@ -152,7 +152,13 @@
   font: 800 clamp(13px, 3.7vh, 16px) system-ui, sans-serif;
   touch-action: manipulation;
 }
-#card-buttons button.selected { border-color: #5ce1e6; background: #fff2c4; }
+#game-card button.selected {
+  outline: 3px solid #5ce1e6;
+  outline-offset: -3px;
+}
+#card-buttons button.selected { background: #fff2c4; }
+.card-key-hint { margin: 7px 0 0; font-size: 13px; color: #b9d4ef; }
+.touch-layout .card-key-hint, #card-buttons:empty + .card-key-hint { display: none; }
 
 #game { container-type: size; }
 #check-update {

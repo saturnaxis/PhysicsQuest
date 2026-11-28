@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { touchControls } from './touchControls';
-import { hideCard, setCardNote, showCard } from './card';
+import { activateCardSelection, hideCard, moveCardSelection, setCardNote, showCard } from './card';
 import { animateDiscovery, hideDiscovery, openJournal, journal, recordDiscovery } from './discovery';
 import { toggleFullscreen } from './fullscreen';
 import { showGameUpdates } from './gameUpdates';
@@ -269,8 +269,6 @@ class LevelScene extends Phaser.Scene{
   get trapReleaseActive(){return this.levelCode==='CM-2'&&this.speedUntil>this.time.now}
   stationOpen = false;
   stationResolved = false;
-  stationButtons: HTMLButtonElement[] = [];
-  stationSelection = 0;
   stationDirection = 0;
   stationMarkers: Phaser.GameObjects.Text[] = [];
   stationVisual?: HTMLElement;
@@ -311,7 +309,6 @@ class LevelScene extends Phaser.Scene{
     this.portalGraceUntil=0;
     this.stationOpen=false;
     this.stationResolved=false;
-    this.stationButtons=[];
     this.stationDirection=0;
     this.stationMarkers=[];
     this.stationVisual=undefined;
@@ -809,9 +806,9 @@ class LevelScene extends Phaser.Scene{
       else if(pad){
         const axis=pad.axes[0]?.getValue()??0;
         const direction=axis<-.5||pad.left?-1:axis>.5||pad.right?1:0;
-        if(direction&&direction!==this.stationDirection)this.focusStationButton(this.stationSelection+direction);
+        if(direction&&direction!==this.stationDirection)moveCardSelection(direction);
         this.stationDirection=direction;
-        if(freshA)this.stationButtons[this.stationSelection]?.click();
+        if(freshA)activateCardSelection();
       }
       return;
     }
@@ -1075,7 +1072,7 @@ class LevelScene extends Phaser.Scene{
     this.showScienceStation();
   }
 
-  showScienceStation(hint=''){
+  showScienceStation(){
     const challenge=scienceChallenges[this.levelCode];
     if(!challenge)return;
     const actions=challenge.options.map((label,index)=>({label,run:()=>{
@@ -1084,7 +1081,7 @@ class LevelScene extends Phaser.Scene{
         return;
       }
       if(index!==challenge.answer){
-        this.showScienceStation(challenge.hint);
+        setCardNote(challenge.hint);
         return;
       }
       if(this.stationResolved)return;
@@ -1092,25 +1089,15 @@ class LevelScene extends Phaser.Scene{
       this.score+=SCIENCE_REWARD;
       this.showDiscovery(challenge.lesson);
       this.stationMarkers.forEach(mark=>mark.setText('RESEARCH COMPLETE').setColor('#abf5d5'));
-      this.stationButtons=showCard('Evidence found',challenge.result,
+      showCard('Evidence found',challenge.result,
         `+${SCIENCE_REWARD} research points`,[{label:'Continue',run:()=>this.closeScienceStation()}]);
-      this.stationSelection=0;
     }}));
-    const buttons=showCard(challenge.title,challenge.prompt,hint,
+    showCard(challenge.title,challenge.prompt,'',
       [...actions,{label:'Skip lab',run:()=>this.closeScienceStation()}],this.stationVisual);
-    const run=this.stationVisual?.querySelector('button');
-    this.stationButtons=run?[run,...buttons]:buttons;
-    this.stationSelection=0;
-  }
-
-  focusStationButton(index:number){
-    this.stationSelection=Phaser.Math.Wrap(index,0,this.stationButtons.length);
-    this.stationButtons[this.stationSelection]?.focus();
   }
 
   closeScienceStation(){
     this.stationOpen=false;
-    this.stationButtons=[];
     this.stationVisual=undefined;
     if(!this.stationResolved)this.stationMarkers.forEach(mark=>mark.setVisible(false));
     hideCard();
@@ -1334,10 +1321,10 @@ class MotionScene extends ResearchScene{
   update(time:number,delta:number){super.update(time,delta);if(this.paused||this.complete||!this.graph||time<this.nextSample)return;this.nextSample=time+160;const b=this.player.body as Phaser.Physics.Arcade.Body;this.history.push(this.player.x);if(this.history.length>45)this.history.shift();const g=this.graph;g.clear();g.fillStyle(0x07152f,.9).fillRoundedRect(24,109,240,115,8);g.lineStyle(1,0x7695b5).lineBetween(39,204,251,204).lineBetween(39,204,39,144);const lo=Math.min(...this.history),hi=Math.max(lo+300,...this.history);g.lineStyle(2,0xffd166);g.beginPath();this.history.forEach((x,i)=>{const px=40+i*210/44,py=203-(x-lo)/(hi-lo)*58;if(i)g.lineTo(px,py);else g.moveTo(px,py)});g.strokePath();this.graphLabel.setText(`POSITION vs TIME  •  v = ${Math.round(b.velocity.x)} px/s`);for(const p of this.moving){if(p.x>4600&&p.x<6900)p.setVelocityX((70+45*(1+Math.sin(time/650)))*p.getData('direction'))}}
 }
 class LearningScene extends ResearchScene{
-  levelCode='PER-2';introDiscovery='evidence';missionLabel='LEARNING THROUGH DISCOVERY';variant=3;palette=0xe6a5ff;lab=true;completedExperiments=new Set<number>();experimentPanel?:Phaser.GameObjects.Container;experimentOpen=false;experimentIndex=-1;pendingExperiment=-1;experimentPhase=0;choice=0;prevChoiceA=false;prevChoiceAxis=0;choiceButtons:HTMLButtonElement[]=[];
+  levelCode='PER-2';introDiscovery='evidence';missionLabel='LEARNING THROUGH DISCOVERY';variant=3;palette=0xe6a5ff;lab=true;completedExperiments=new Set<number>();experimentPanel?:Phaser.GameObjects.Container;experimentOpen=false;experimentIndex=-1;pendingExperiment=-1;experimentPhase=0;prevChoiceA=false;prevChoiceAxis=0;
   zones=[{start:0,end:2300,title:'PREDICT',subtitle:'WHAT DO YOU THINK WILL HAPPEN?',color:0x443554,lesson:'evidence'},{start:2300,end:4600,title:'OBSERVE',subtitle:'TEST YOUR MODEL AGAINST EVIDENCE',color:0x34526a,lesson:''},{start:4600,end:6900,title:'EXPLAIN',subtitle:'CONNECT EVIDENCE TO PHYSICS',color:0x4d365d,lesson:''},{start:6900,end:9200,title:'REVISE & REFLECT',subtitle:'GOOD SCIENCE WELCOMES NEW EVIDENCE',color:0x334e58,lesson:''}];
   constructor(){super('discovery')}
-  create(){this.completedExperiments.clear();this.experimentPanel=undefined;this.experimentOpen=false;this.experimentIndex=-1;this.pendingExperiment=-1;this.experimentPhase=0;super.create();this.input.keyboard?.on('keydown-ONE',()=>this.answer(0));this.input.keyboard?.on('keydown-TWO',()=>this.answer(1));this.input.keyboard?.on('keydown-LEFT',()=>this.selectAnswer(0));this.input.keyboard?.on('keydown-RIGHT',()=>this.selectAnswer(1));this.input.keyboard?.on('keydown-ENTER',(event:KeyboardEvent)=>{if(!event.repeat&&!(event.target instanceof HTMLButtonElement))this.answer(this.choice)})}
+  create(){this.completedExperiments.clear();this.experimentPanel=undefined;this.experimentOpen=false;this.experimentIndex=-1;this.pendingExperiment=-1;this.experimentPhase=0;super.create();this.input.keyboard?.on('keydown-ONE',()=>this.answer(0));this.input.keyboard?.on('keydown-TWO',()=>this.answer(1));this.input.keyboard?.on('keydown-ENTER',(event:KeyboardEvent)=>{if(!event.repeat&&!(event.target instanceof HTMLButtonElement))activateCardSelection()})}
   createScienceFeatures(){EXPERIMENTS.forEach((e,i)=>{this.add.rectangle(e.x,490,120,110,0x253956,.9).setStrokeStyle(3,0xe6a5ff).setDepth(3);this.add.text(e.x,465,`LAB ${i+1}`,{fontFamily:'Arial, sans-serif',fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5).setDepth(4);this.add.text(e.x,500,'PREDICT & TEST',{fontFamily:'Arial, sans-serif',fontSize:'12px',color:'#fff'}).setOrigin(.5).setDepth(4)})}
   updateInteractions(){
     super.updateInteractions();
@@ -1366,13 +1353,7 @@ class LearningScene extends ResearchScene{
     const predict = this.experimentPhase === 0;
     const prompt = predict ? experiment.prediction : experiment.explanation;
     const options = predict ? experiment.options : experiment.explanations;
-    this.choiceButtons = showCard(experiment.title, prompt, predict ? '' : experiment.observation, options.map((label, i) => ({ label, run: () => this.answer(i) })));
-    this.selectAnswer(0);
-  }
-  selectAnswer(index: number) {
-    if (!this.experimentOpen || this.experimentPhase === 2) return;
-    this.choice = index;
-    this.choiceButtons.forEach((button, i) => button.classList.toggle('selected', i === index));
+    showCard(experiment.title, prompt, predict ? '' : experiment.observation, options.map((label, i) => ({ label, run: () => this.answer(i) })));
   }
   answer(i:number){
     if(!this.experimentOpen || this.experimentPhase===2)return;
@@ -1406,7 +1387,7 @@ class LearningScene extends ResearchScene{
       this.showMessage(`CORRECT EXPLANATION: ${experiment.explanations[experiment.answer]}`,2500);
     }
   }
-  update(time:number,delta:number){const pad=this.input.gamepad?.getPad(0);if(this.experimentOpen&&this.experimentPhase!==2){const axis=pad?.axes[0]?.getValue()??0;const direction=axis>.5||pad?.right?1:axis<-.5||pad?.left?-1:0;const a=Boolean(pad?.A);if(direction&&direction!==this.prevChoiceAxis)this.selectAnswer(direction>0?1:0);if(a&&!this.prevChoiceA)this.answer(this.choice);this.prevChoiceA=a;this.prevChoiceAxis=direction}super.update(time,delta)}
+  update(time:number,delta:number){const pad=this.input.gamepad?.getPad(0);if(this.experimentOpen&&this.experimentPhase!==2){const axis=pad?.axes[0]?.getValue()??0;const direction=axis>.5||pad?.right?1:axis<-.5||pad?.left?-1:0;const a=Boolean(pad?.A);if(direction&&direction!==this.prevChoiceAxis)moveCardSelection(direction);if(a&&!this.prevChoiceA)activateCardSelection();this.prevChoiceA=a;this.prevChoiceAxis=direction}super.update(time,delta)}
 }
 const config:Phaser.Types.Core.GameConfig={type:Phaser.AUTO,parent:'game',width:GAME_WIDTH,height:GAME_HEIGHT,backgroundColor:'#050a20',pixelArt:true,roundPixels:true,audio:{disableWebAudio:true},physics:{default:'arcade',arcade:{gravity:{x:0,y:1450},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[BootScene,MenuScene,LevelScene,TransitScene,NeutronScene,CoreScene,MolecularScene,ChargeScene,MotionScene,LearningScene,SecretRoomScene],input:{gamepad:true,windowEvents:false}};
 const game = new Phaser.Game(config);

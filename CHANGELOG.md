@@ -6,6 +6,15 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.25
+
+- Redesigned secret rooms with eight level-themed backdrops and distinct platform and switch layouts.
+- Simplified the puzzles to two choices per step, added direct instructions and visual clues, and made switches respond only to deliberate jumps from a solid surface. Switches no longer bounce the player.
+
+## 0.6.24
+
+- Research dialogs highlight a choice by default. Use the arrow keys to move the highlight and E to confirm, including when running a comparison, skipping a lab, or continuing after an answer.
+
 ## 0.6.23
 
 - Rebuilt the eight secret research rooms as walk-in platforming spaces. Climb to a field document, then land on switches from above to operate the themed apparatus.

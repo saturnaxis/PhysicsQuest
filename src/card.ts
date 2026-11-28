@@ -5,6 +5,55 @@ const note = document.querySelector<HTMLElement>('#card-note')!;
 const visual = document.querySelector<HTMLElement>('#card-visual')!;
 const buttons = document.querySelector<HTMLElement>('#card-buttons')!;
 
+let selection = 0;
+let confirmHeld = false;
+
+function cardControls() {
+  return [...card.querySelectorAll<HTMLButtonElement>('button:not([hidden]):not(:disabled)')];
+}
+
+function highlightCardButton(index: number, focus = false) {
+  const controls = cardControls();
+  if (!controls.length) return;
+  selection = ((index % controls.length) + controls.length) % controls.length;
+  controls.forEach((button, i) => button.classList.toggle('selected', i === selection));
+  if (focus) controls[selection].focus();
+}
+
+export function moveCardSelection(direction: number) {
+  if (!card.hidden) highlightCardButton(selection + direction, true);
+}
+
+export function activateCardSelection() {
+  if (!card.hidden) cardControls()[selection]?.click();
+}
+
+card.addEventListener('focusin', event => {
+  const index = cardControls().findIndex(control => control === event.target);
+  if (index >= 0) highlightCardButton(index);
+});
+
+window.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const confirm = event.key.toLowerCase() === 'e';
+  const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1
+    : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0;
+  if (!confirm && !direction) return;
+  // Keep a held confirmation key from reaching the scanner after a dialog closes.
+  if (card.hidden && !(confirm && confirmHeld)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (direction) moveCardSelection(direction);
+  if (confirm && !confirmHeld) {
+    confirmHeld = true;
+    if (!event.repeat) activateCardSelection();
+  }
+}, true);
+window.addEventListener('keyup', event => {
+  if (event.key.toLowerCase() === 'e') confirmHeld = false;
+}, true);
+window.addEventListener('blur', () => { confirmHeld = false; });
+
 export function showCard(heading: string, content: string, detail: string, actions: Array<{ label: string; run: () => void }>, illustration?: HTMLElement) {
   title.textContent = heading;
   body.textContent = content;
@@ -27,7 +76,7 @@ export function showCard(heading: string, content: string, detail: string, actio
   card.querySelector('.card-content')!.scrollTop = 0;
   // Focus the heading so Enter cannot activate a new card's first choice by default.
   title.focus({ preventScroll: true });
-  return [...buttons.querySelectorAll('button')];
+  highlightCardButton(0);
 }
 
 export function setCardNote(detail: string) {

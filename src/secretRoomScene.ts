@@ -2,13 +2,13 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, PLAYER_SPEED } from './gameData';
 import { JumpControl } from './jumpControl';
 import { toggleFullscreen } from './fullscreen';
-import { roomPuzzles, isStomp, relayIsOpen } from './secretRoomPuzzles';
+import { biomeFor } from './gameArt';
+import { drawRoomBackdrop, drawSwitchSymbol } from './secretRoomArt';
+import { roomPuzzles, isStomp } from './secretRoomPuzzles';
 import { touchControls } from './touchControls';
 
 export const SECRET_ROOM_SCENE = 'secret-room';
 const FLOOR_TOP = 598;
-const PAD_TOP = 554;
-const PAD_X = [470, 650, 830];
 const HATCH_X = 105;
 const PORTAL_X = 1150;
 
@@ -29,13 +29,12 @@ export class SecretRoomScene extends Phaser.Scene {
   status!: Phaser.GameObjects.Text;
   portal!: Phaser.GameObjects.Container;
   apparatus!: Phaser.GameObjects.Graphics;
-  pads: Array<{ top: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sensor: Phaser.GameObjects.Zone }> = [];
+  pads: Array<{ top: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sensor: Phaser.GameObjects.Zone; surface: number; symbol: Phaser.GameObjects.Graphics }> = [];
   stage = 0;
   hasClue = false;
   solved = false;
   leaving = false;
-  lastPad = -1;
-  relayStart = 0;
+  private jumped = false;
   paused = false;
   private jump = new JumpControl();
   private jumpPressed = false;
@@ -54,7 +53,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.solved = room.completed;
     this.leaving = false;
     this.paused = false;
-    this.lastPad = -1;
+    this.jumped = false;
     this.jump.reset();
     this.jumpPressed = false;
     const pad = this.input.gamepad?.getPad(0);
@@ -65,36 +64,34 @@ export class SecretRoomScene extends Phaser.Scene {
     const puzzle = roomPuzzles[room.level];
     this.cameras.main.setBackgroundColor('#080f21');
     this.physics.world.setBounds(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    const wall = this.add.graphics();
-    wall.fillStyle(room.accent, .08).fillRect(30, 24, 1220, FLOOR_TOP);
-    wall.lineStyle(3, room.accent, .22).strokeRect(30, 24, 1220, FLOOR_TOP - 24);
-    for (let x = 42; x < 1240; x += 106) {
-      wall.lineStyle(2, room.accent, .12).lineBetween(x, 260, x, FLOOR_TOP);
-      wall.fillStyle(room.accent, .20).fillRect(x, FLOOR_TOP - 21, 64, 3);
-    }
-    this.text(640, 57, puzzle.title, '#fff1cd', 36);
-    this.text(640, 105, puzzle.objective, '#e4edf8', 23);
-    this.task = this.text(640, 155, '', '#fff0b3', 24);
-    this.status = this.text(640, 203, '', '#cbeaff', 20);
-    this.text(640, 672, 'Jump to climb  ·  Land from above to stomp a switch', '#b9cce5', 19);
+    drawRoomBackdrop(this.add.graphics(),room.level,room.accent);
+    this.text(640, 57, puzzle.title, '#fff1cd', 38);
+    this.task = this.text(640, 114, '', '#fff0b3', 29);
+    this.status = this.text(640, 169, '', '#dcefff', 22);
+    this.text(640, 208, 'Jump, then land on a switch', '#b9cce5', 18);
 
-    const terrain = this.physics.add.staticGroup();
-    const floor = this.add.rectangle(640, FLOOR_TOP + 20, GAME_WIDTH, 40, 0x203351).setStrokeStyle(3, room.accent);
-    terrain.add(floor);
-    puzzle.climb.forEach((x, i) => {
-      const ledge = this.add.rectangle(x, 489 - i * 113, 125, 22, 0x273e61).setStrokeStyle(3, room.accent);
+    const biome=biomeFor(room.level);
+    const terrain=this.physics.add.staticGroup();
+    for(let x=32;x<GAME_WIDTH;x+=64){
+      terrain.add(this.add.image(x,FLOOR_TOP+32,`floor-${biome}-middle`));
+    }
+    for(const [x,top,width] of puzzle.climb){
+      const ledge=this.add.image(x,top+12,`ledge-${biome}`).setDisplaySize(width,24);
       terrain.add(ledge);
-    });
+    }
     this.player = this.physics.add.sprite(105, 552, room.avatar).setCollideWorldBounds(true).setDepth(10);
     this.player.body?.setSize(30, 54).setOffset(7, 3);
     this.player.setDragX(1500).setMaxVelocity(PLAYER_SPEED, 900);
     this.physics.add.collider(this.player, terrain);
 
-    const [,, deskX] = puzzle.climb;
-    const paper = this.add.graphics({ x: deskX, y: 222 });
+    const [deskX,deskTop]=puzzle.climb[puzzle.climb.length-1];
+    const deskY=deskTop-44;
+    const paper=this.add.graphics({x:deskX,y:deskY});
+    paper.fillStyle(0x101831).fillRect(-21,-24,42,46);
+    paper.lineStyle(2,room.accent).strokeRect(-21,-24,42,46);
     paper.fillStyle(0xffdf97).fillRect(-15, -20, 30, 37);
     paper.fillStyle(0x524461).fillRect(-9, -12, 18, 3).fillRect(-9, -5, 18, 3).fillRect(-9, 2, 10, 3);
-    this.clue = this.physics.add.image(deskX, 222, room.avatar).setAlpha(0);
+    this.clue = this.physics.add.image(deskX, deskY, room.avatar).setAlpha(0);
     this.clue.setImmovable(true);
     const clueBody=this.clue.body as Phaser.Physics.Arcade.Body;
     clueBody.setAllowGravity(false).setSize(32,38);
@@ -107,21 +104,25 @@ export class SecretRoomScene extends Phaser.Scene {
       this.refresh();
     });
 
-    this.pads = PAD_X.map((x, index) => {
-      const top = this.add.rectangle(x, PAD_TOP + 6, 112, 12, room.accent).setStrokeStyle(2, 0xf8eab1);
-      this.add.rectangle(x, PAD_TOP + 28, 83, 32, 0x203351).setStrokeStyle(2, room.accent);
-      const label = this.text(x, PAD_TOP + 28, '', '#fff4da', 17).setDepth(2);
-      const sensor = this.add.zone(x, PAD_TOP + 14, 112, 28);
-      this.physics.add.existing(sensor, true);
-      this.physics.add.overlap(this.player, sensor, () => this.stomp(index));
-      return { top, label, sensor };
+    this.pads=puzzle.switches.map(([x,surface],index)=>{
+      // Solid ledges below each sensor give the player a stable spot to jump again.
+      const stand=this.add.image(x,surface+22,`ledge-${biome}`).setDisplaySize(140,22);
+      terrain.add(stand);
+      const top=this.add.rectangle(x,surface+5,106,10,room.accent).setStrokeStyle(2,0xf8eab1).setDepth(2);
+      this.add.rectangle(x,surface-72,170,54,0x0a152d,.96).setStrokeStyle(2,room.accent).setDepth(2);
+      const label=this.text(x,surface-72,'','#fff4da',20).setDepth(3);
+      const symbol=this.add.graphics({x:x-60,y:surface-72}).setDepth(3);
+      const sensor=this.add.zone(x,surface+11,98,22);
+      this.physics.add.existing(sensor,true);
+      this.physics.add.overlap(this.player,sensor,()=>this.stomp(index));
+      return {top,label,sensor,surface,symbol};
     });
 
     const hatch = this.add.rectangle(HATCH_X, 554, 68, 82, 0x17293f).setStrokeStyle(3, 0x9ab5d5);
     this.add.circle(hatch.x + 17, hatch.y, 3, 0xffe4a5);
     const touch=document.documentElement.classList.contains('touch-layout');
     this.text(HATCH_X, 495, touch?'Hatch':'Hatch · E / X', '#d7e9fa', 17);
-    this.apparatus=this.add.graphics({x:1008,y:335});
+    this.apparatus=this.add.graphics({x:1001,y:318});
     const ring = this.add.ellipse(0, -43, 83, 105, 0x202b56).setStrokeStyle(5, room.accent);
     this.portal = this.add.container(PORTAL_X, FLOOR_TOP, [ring, this.text(0, -112, 'Sky portal', '#fff1cd', 20)]);
     this.refresh();
@@ -150,16 +151,18 @@ export class SecretRoomScene extends Phaser.Scene {
   private refresh(message?: string) {
     const puzzle = roomPuzzles[this.room.level];
     const step = puzzle.stages[this.stage];
-    this.task.setText(this.solved ? (this.room.completed?'Portal open':'Portal open  ·  +750 research points') : this.hasClue
-      ? `${this.stage + 1}/${puzzle.stages.length}   ${step.task}` : 'Find the field document above the ledges.');
-    this.status.setText(message ?? (this.solved ? puzzle.complete : this.hasClue ? puzzle.clue : ''));
+    this.task.setText(this.solved ? (this.room.completed?'Portal open':'Portal open  ·  +750 research points')
+      : this.hasClue ? step.task : 'Climb to the glowing field note.');
+    this.status.setText(message ?? (this.solved ? puzzle.complete : this.hasClue ? puzzle.clue : 'Follow the ledges. The note shows which switch to use.'));
     this.portal.setVisible(this.solved);
-    this.pads.forEach(({ top, label }, i) => {
-      label.setText(this.solved || !this.hasClue ? '—' : step.pads[i]);
-      top.setAlpha(this.solved || !this.hasClue || !step.pads[i] ? .28 : 1);
+    this.pads.forEach(({top,label,symbol},i)=>{
+      label.setText(this.solved?'Done':this.hasClue?step.pads[i]:'Read the note');
+      if(this.hasClue&&!this.solved)drawSwitchSymbol(symbol,step.pads[i],this.room.accent);
+      else symbol.clear();
+      label.setX(symbol.x+(symbol.commandBuffer.length?72:60));
+      top.setFillStyle(this.room.accent,this.solved||!this.hasClue?.35:1);
     });
     this.drawApparatus();
-    if (step?.timing) this.relayStart = this.time.now;
   }
 
   private drawApparatus() {
@@ -173,9 +176,8 @@ export class SecretRoomScene extends Phaser.Scene {
       g.fillStyle(i<this.stage||this.solved?accent:0x344767).fillRect(-20*(count-1)+i*40-6,49,12,8);
     }
     if(room==='EXO-1'){
-      [11,18,25].forEach((radius,i)=>{
-        if(i>=this.stage&&!this.solved)return;
-        const x=-56+56*i;
+      [28,13].forEach((radius,i)=>{
+        const x=-44+88*i;
         g.fillStyle(accent,.85).fillCircle(x,26-radius,radius);
         g.fillStyle(0xf4e6bd).fillRect(x-19,30,38,3);
       });
@@ -192,42 +194,46 @@ export class SecretRoomScene extends Phaser.Scene {
     }else if(room==='PER-1'){
       g.lineStyle(2,0x587494).lineBetween(-70,29,76,29).lineBetween(-70,29,-70,-42);
       g.lineStyle(5,accent);
-      if(this.stage>0||this.solved)g.lineBetween(-63,24,-18,-20);
-      if(this.stage>1||this.solved)g.lineBetween(-18,-20,27,-20);
-      if(this.solved)g.lineBetween(27,-20,72,24);
+      g.lineBetween(-63,-10,72,-10);
+      if(this.solved)g.fillStyle(0xcff9a2).fillRect(-18,17,30,8);
+    }else if(room==='EXO-2'){
+      g.lineStyle(4,accent).lineBetween(-82,-18,-60,-18).lineBetween(-60,-18,-47,15)
+        .lineBetween(-47,15,-32,15).lineBetween(-32,15,-19,-18).lineBetween(-19,-18,11,-18)
+        .lineBetween(11,-18,24,15).lineBetween(24,15,39,15).lineBetween(39,15,52,-18).lineBetween(52,-18,83,-18);
+    }else if(room==='NS-2'){
+      g.lineStyle(3,accent);
+      for(const x of [-53,-26,26,53])g.strokeCircle(x,-4,9).strokeCircle(x,-4,4);
+    }else if(room==='CM-2'){
+      g.fillStyle(0x7290a6).fillRect(-80,-32,10,62).fillRect(70,-32,10,62);
+      g.fillStyle(accent).fillCircle(this.solved?-52:-18,-12,10).fillCircle(this.solved?52:18,12,10);
+      g.fillStyle(0x13223c).fillRect(this.solved?-58:-24,-13,12,2)
+        .fillRect(this.solved?46:12,11,12,2).fillRect(this.solved?51:17,6,2,12);
     }else{
-      g.lineStyle(2,0x587494).lineBetween(-80,-20,80,-20).lineBetween(-80,18,80,18);
-      for(let i=0;i<=this.stage;i++){
-        if(i>3)break;
-        g.fillStyle(accent,.35+i*.15).fillCircle(-66+i*44,i%2?18:-20,8);
-      }
+      g.lineStyle(4,accent).lineBetween(-76,-15,-24,22).lineBetween(-24,22,75,22);
+      if(this.stage>0||this.solved)g.lineBetween(-76,-42,-10,22);
+      g.fillStyle(0xe6e8db).fillRect(-8,11,31,9).fillRect(31,11,31,9);
     }
   }
 
   private stomp(index: number) {
-    if (this.paused || this.solved || this.lastPad === index) return;
-    const body = this.player.body as Phaser.Physics.Arcade.Body;
-    if (!isStomp(body.velocity.y, body.bottom, PAD_TOP)) return;
-    const puzzle = roomPuzzles[this.room.level];
-    const step = puzzle.stages[this.stage];
-    if (!step.pads[index]) return;
-
-    this.lastPad = index;
-    this.player.setVelocityY(-330);
-    this.jump.afterBounce();
-    if (!this.hasClue) { this.refresh('Collect the field document first.'); return; }
-    const onBeat = !step.timing || relayIsOpen(this.time.now - this.relayStart);
-    if (index !== step.answer || !onBeat) {
-      this.status.setText(step.hint + '\n' + puzzle.clue);
+    if (this.paused || this.solved || !this.hasClue) return;
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    if (!isStomp(this.jumped,body.velocity.y,body.bottom,this.pads[index].surface)) return;
+    this.jumped=false;
+    const puzzle=roomPuzzles[this.room.level];
+    const step=puzzle.stages[this.stage];
+    if(index!==step.answer){
+      this.status.setText(step.hint);
+      this.pads[index].top.setFillStyle(0xea8f8f);
       return;
     }
-
     this.stage++;
-    if (this.stage === puzzle.stages.length) {
-      this.solved = true;
+    if(this.stage===puzzle.stages.length){
+      this.solved=true;
       this.room.award();
     }
     this.refresh();
+    this.pads[index].top.setFillStyle(0xb9f4a4);
   }
 
   private togglePause() {
@@ -281,18 +287,16 @@ export class SecretRoomScene extends Phaser.Scene {
     if (direction) this.player.setFlipX(direction < 0);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const grounded = body.blocked.down || body.touching.down;
-    if (grounded) this.lastPad = -1;
+    if (grounded) this.jumped = false;
     const held = this.cursor.up.isDown || this.cursor.space.isDown || this.keys.W.isDown || a || touchControls.isHeld('jump');
     const launch = this.jump.step(time, grounded, body.velocity.y, jump, held, false);
-    if (launch) this.player.setVelocityY(launch.velocity);
+    if (launch) {
+      if(launch.launched)this.jumped=grounded||this.jumped;
+      this.player.setVelocityY(launch.velocity);
+    }
     const frame = grounded ? '' : body.velocity.y < 0 ? '-rise' : '-fall';
     const texture = this.room.avatar + frame;
     if (this.textures.exists(texture) && this.player.texture.key !== texture) this.player.setTexture(texture);
 
-    if (!this.solved && this.hasClue && roomPuzzles[this.room.level].stages[this.stage].timing) {
-      const ready = relayIsOpen(this.time.now - this.relayStart);
-      this.pads[1].top.setFillStyle(ready ? 0xc5f593 : 0x607699);
-      this.pads[1].label.setText(ready ? 'DIP' : 'Full light');
-    }
   }
 }
