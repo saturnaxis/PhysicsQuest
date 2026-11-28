@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.14
+
+- Redesigned pulsar art and added a lighthouse-style conical sweep. Only its bright inner sector deals damage while active.
+- Added an optional scanner-revealed nuclear-pasta route in Surface & Crust with a visible reward beacon and a 750-point sample.
+
 ## 0.6.13
 
 - Surface & Crust introduces the emitter warning and pulsar sweep separately. Core Descent combines timed beams, emitters, and moving ledges. Hazard layouts keep their timing and spacing on replays.

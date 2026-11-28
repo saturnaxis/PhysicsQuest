@@ -7,7 +7,7 @@ import { toggleFullscreen } from './fullscreen';
 import { showGameUpdates } from './gameUpdates';
 import { showFirstLaunchTip } from './menuWelcome';
 import { drawWarning, drawZoneMarks, showExperiment, type ZoneMark } from './scienceVisuals';
-import { BONUS_LEDGE_Y, findBonusLedgeX } from './bonusPlatform';
+import { BONUS_LEDGE_Y, findBonusLedgeX, PASTA_SCANNER_ROUTE } from './bonusPlatform';
 import { JumpControl } from './jumpControl';
 import { biomeFor, makeAvatarArt, makeTerrainArt } from './gameArt';
 import { drawHealth, drawTimer, scorePopup } from './playFeedback';
@@ -17,7 +17,7 @@ const openMenuDialog = () => document.querySelector<HTMLDialogElement>('.menu-di
 const isTouchLayout = () => document.documentElement.classList.contains('touch-layout');
 import {RESEARCH_LESSONS,makeResearchLedges,EXPERIMENTS,type ResearchZone} from './researchData';
 import {AVATARS,POWERUPS,powerKind,layoutSeed,seededRandom,protectedXs,safeGroundX,variedPlatformX,type PowerKind} from './variety';
-import {RAYS,RESEARCH_ENEMIES,rayPhase,rayProgress,secretCollisionEnabled,NEUTRON_ENCOUNTERS,neutronSweep,type NeutronBeam,type NeutronLevel,type RayKind,type EnemyMotion} from './radiation';
+import {RAYS,RESEARCH_ENEMIES,rayPhase,rayProgress,secretCollisionEnabled,NEUTRON_ENCOUNTERS,neutronSweep,pulsarCone,PULSAR_HALO_HALF_ANGLE,PULSAR_CORE_HALF_ANGLE,type NeutronBeam,type NeutronLevel,type RayKind,type EnemyMotion} from './radiation';
 import {CHECKPOINT_XS,RESEARCH_WORLDS,SECRET_SITES,VOLUME_STEP,adjustVolume,DISCOVERIES,GAME_HEIGHT,GAME_WIDTH,GROUND_SEGMENTS,MAX_HEALTH,MAX_JUMPS,PLAYER_SPEED,TOKEN_GOAL,TRANSIT_CHECKPOINTS,WORLD_WIDTH,type Discovery} from './gameData';
 
 type ScoreEntry={score:number;tokens:number;seconds:number;date:string;level?:string};
@@ -92,7 +92,15 @@ class BootScene extends Phaser.Scene{
     texture('spring',48,50,()=>{g.fillStyle(0x533c65).fillRoundedRect(2,2,44,46,9);g.lineStyle(5,0xffd166).beginPath().moveTo(8,39).lineTo(38,34).lineTo(10,26).lineTo(38,18).lineTo(10,10).strokePath();g.fillStyle(0xffd166).fillRect(6,40,36,5)});
     texture('evidence',48,50,()=>{g.fillStyle(0x283d60).fillRoundedRect(4,2,40,46,6);g.fillStyle(0xffffff).fillRect(10,7,28,34);g.lineStyle(4,0x38ba9a).lineBetween(15,25,22,32).lineBetween(22,32,34,17);g.fillStyle(0xffd166).fillCircle(37,41,8)});
     texture('motion',48,50,()=>{g.fillStyle(0x34456a).fillRoundedRect(2,2,44,46,9);g.fillStyle(0x7ce9ff).fillTriangle(10,8,27,25,10,42).fillTriangle(24,8,42,25,24,42)});
-    texture('pulsar',90,90,()=>{g.fillStyle(0x152f55).fillCircle(45,45,43);g.fillStyle(0x7ce9ff).fillCircle(45,45,28);g.fillStyle(0xffffff).fillCircle(39,38,10);g.lineStyle(4,0x7ce9ff).strokeEllipse(45,45,86,25)});
+    texture('pulsar',90,90,()=>{
+      g.lineStyle(2,0x80bfff,.45).strokeEllipse(45,45,86,30);
+      g.lineStyle(3,0x9b82f6,.65).strokeEllipse(45,45,58,37);
+      g.fillStyle(0x2f3479).fillCircle(45,45,23);
+      g.fillStyle(0x80beff).fillCircle(45,45,17);
+      g.fillStyle(0xd7f5ff).fillCircle(45,45,11);
+      g.fillStyle(0xffffff).fillRect(42,38,6,14).fillRect(38,42,14,6);
+      g.fillStyle(0xffda86).fillCircle(24,45,3).fillCircle(66,45,3);
+    });
     texture('binaryEnemy',64,50,()=>{g.fillStyle(0x2a1642).fillCircle(32,25,24);g.lineStyle(3,0xff86cf).strokeEllipse(32,25,54,20);g.fillStyle(0xffd166).fillCircle(20,22,9);g.fillStyle(0x75e6ff).fillCircle(45,29,7);g.fillStyle(0xffffff).fillCircle(17,19,3).fillCircle(43,27,2)});
     texture('noiseEnemy',64,50,()=>{g.fillStyle(0x211a3c).fillRoundedRect(2,4,60,42,10);g.lineStyle(5,0xff7bc7).beginPath().moveTo(7,28).lineTo(16,28).lineTo(21,11).lineTo(28,40).lineTo(35,18).lineTo(41,31).lineTo(57,31).strokePath();g.fillStyle(0xffffff).fillCircle(50,13,3)});
     texture('glitchEnemy',64,50,()=>{g.fillStyle(0x18254c).fillRoundedRect(4,5,56,40,8);g.fillStyle(0x5ce1e6).fillRect(9,10,30,7).fillRect(29,31,27,7);g.fillStyle(0xff6b8a).fillRect(24,20,35,7).fillRect(7,35,14,5);g.fillStyle(0xffffff).fillRect(43,9,10,6)});
@@ -186,8 +194,8 @@ class LevelScene extends Phaser.Scene{
   zoneNotice!: Phaser.GameObjects.Text;
   zoneNoticeUntil = 0;
   layoutRun=0;layoutRandom=seededRandom(0);zoneHud!:Phaser.GameObjects.Text;zoneEffects:Array<{x:number;width:number;label:string}>=[];evidenceUntil=0;activeJump:PowerKind='gravity';activeShield:PowerKind='shield';activeSpeed:PowerKind='speed';
-  secrets:Array<{x:number;y:number;sample:Phaser.Physics.Arcade.Image;marker:Phaser.GameObjects.Text;ledge:Phaser.Physics.Arcade.Image;revealed:boolean}>=[];scanReady=0;scanUntil=0;bonus=0;prevPadX=false;scannerHud!:Phaser.GameObjects.Text;scanRing!:Phaser.GameObjects.Arc;visitedCheckpoints=new Set<number>();quakeUntil=0;quakeWarned=false;zoneVisited=new Set<string>();
-  player!:Phaser.Physics.Arcade.Sprite;cursors!:Phaser.Types.Input.Keyboard.CursorKeys;keys!:Record<string,Phaser.Input.Keyboard.Key>;platforms!:Phaser.Physics.Arcade.StaticGroup;moving:Phaser.Physics.Arcade.Image[]=[];tokens!:Phaser.Physics.Arcade.Group;powerups!:Phaser.Physics.Arcade.Group;antagonists!:Phaser.Physics.Arcade.Group;hazards:Phaser.GameObjects.Rectangle[]=[];checkpointPoints:Array<{x:number;y:number;respawnY:number;banner:Phaser.GameObjects.Image}>=[];health=MAX_HEALTH;collected=0;score=0;levelStart=0;levelCode='EXO-1';introDiscovery='binary';missionLabel='EXOPLANET EXPEDITION';checkpoint={x:160,y:520};hud!:Phaser.GameObjects.Text;message!:Phaser.GameObjects.Text;paused=false;complete=false;boostUntil=0;shieldUntil=0;speedUntil=0;jumpControl=new JumpControl();keyboardJumpPressed=false;prevPadA=false;prevPadB=false;lastHurt=0;beamTimer=0;beamActive=false;discoverySeen=new Set<string>();scienceMilestones:Array<{x:number;key:string}>=[];music?:Phaser.Sound.BaseSound;
+  secrets:Array<{x:number;y:number;sample:Phaser.Physics.Arcade.Image;marker:Phaser.GameObjects.Text;ledge:Phaser.Physics.Arcade.Image;revealed:boolean;route?:Phaser.Physics.Arcade.Image[];beacon?:Phaser.GameObjects.Arc}>=[];scanReady=0;scanUntil=0;bonus=0;prevPadX=false;scannerHud!:Phaser.GameObjects.Text;scanRing!:Phaser.GameObjects.Arc;visitedCheckpoints=new Set<number>();quakeUntil=0;quakeWarned=false;zoneVisited=new Set<string>();
+  player!:Phaser.Physics.Arcade.Sprite;cursors!:Phaser.Types.Input.Keyboard.CursorKeys;keys!:Record<string,Phaser.Input.Keyboard.Key>;platforms!:Phaser.Physics.Arcade.StaticGroup;moving:Phaser.Physics.Arcade.Image[]=[];tokens!:Phaser.Physics.Arcade.Group;powerups!:Phaser.Physics.Arcade.Group;antagonists!:Phaser.Physics.Arcade.Group;hazards:Phaser.GameObjects.Graphics[]=[];checkpointPoints:Array<{x:number;y:number;respawnY:number;banner:Phaser.GameObjects.Image}>=[];health=MAX_HEALTH;collected=0;score=0;levelStart=0;levelCode='EXO-1';introDiscovery='binary';missionLabel='EXOPLANET EXPEDITION';checkpoint={x:160,y:520};hud!:Phaser.GameObjects.Text;message!:Phaser.GameObjects.Text;paused=false;complete=false;boostUntil=0;shieldUntil=0;speedUntil=0;jumpControl=new JumpControl();keyboardJumpPressed=false;prevPadA=false;prevPadB=false;lastHurt=0;beamTimer=0;beamActive=false;discoverySeen=new Set<string>();scienceMilestones:Array<{x:number;key:string}>=[];music?:Phaser.Sound.BaseSound;
   constructor(key='level'){super(key)}
   dataHud!:Phaser.GameObjects.Text;
   timeHud!:Phaser.GameObjects.Text;
@@ -260,12 +268,14 @@ class LevelScene extends Phaser.Scene{
       // Arcade carries a rider during vertical separation. Stop that carry
       // at a revealed ledge so the platform can continue out from underneath.
       for (const secret of this.secrets) {
-        const ledge = secret.ledge.body;
-        if (!ledge?.enable || body.bottom <= ledge.top || body.top >= ledge.bottom) continue;
-        if (displacement > 0 && beforeCarry + body.width <= ledge.left && body.right > ledge.left) {
-          body.x = ledge.left - body.width;
-        } else if (displacement < 0 && beforeCarry >= ledge.right && body.left < ledge.right) {
-          body.x = ledge.right;
+        for (const platform of secret.route ?? [secret.ledge]) {
+          const ledge = platform.body;
+          if (!ledge?.enable || body.bottom <= ledge.top || body.top >= ledge.bottom) continue;
+          if (displacement > 0 && beforeCarry + body.width <= ledge.left && body.right > ledge.left) {
+            body.x = ledge.left - body.width;
+          } else if (displacement < 0 && beforeCarry >= ledge.right && body.left < ledge.right) {
+            body.x = ledge.right;
+          }
         }
       }
       body.updateCenter();
@@ -277,7 +287,7 @@ class LevelScene extends Phaser.Scene{
 
   varyLayout(){
     const protectedPoints=protectedXs(this.levelCode),random=this.layoutRandom;const ledges=[...this.platforms.getChildren().filter(p=>p.getData('regularLedge')) as Phaser.Physics.Arcade.Image[],...this.moving];const tokens=this.tokens.getChildren() as Phaser.Physics.Arcade.Image[];const movedTokens=new Set<Phaser.Physics.Arcade.Image>();
-    if(this.layoutRun>0&&this.levelCode!=='EXO-2')for(const p of ledges){const x=p.x,y=p.y,move=p.getData('maxX')?Number(p.getData('maxX'))-x:0;const occupied=ledges.filter(q=>q!==p&&Math.abs(q.y-y)<70).map(q=>q.x);const next=variedPlatformX(x,y,move,random,protectedPoints,occupied);const dx=next-x;if(!dx)continue;const t=tokens.filter(t=>!movedTokens.has(t)&&Math.abs(t.x-x)<88&&Math.abs(t.y-(y-55))<20).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];p.setX(next);if(move){p.setData('minX',next-move).setData('maxX',next+move);(p.body as Phaser.Physics.Arcade.Body).reset(next,y);(p.body as Phaser.Physics.Arcade.Body).setVelocityX(70*p.getData('direction'))}else p.refreshBody();if(t){t.setX(t.x+dx);(t.body as Phaser.Physics.Arcade.Body).reset(t.x,t.y);movedTokens.add(t)}}
+    if(this.layoutRun>0&&this.levelCode!=='EXO-2')for(const p of ledges){const x=p.x,y=p.y,move=p.getData('maxX')?Number(p.getData('maxX'))-x:0;const occupied=ledges.filter(q=>q!==p&&Math.abs(q.y-y)<70).map(q=>q.x);const next=variedPlatformX(x,y,move,random,this.levelCode==='NS-1'?[...protectedPoints,...PASTA_SCANNER_ROUTE.map(step=>step.x)]:protectedPoints,occupied);const dx=next-x;if(!dx)continue;const t=tokens.filter(t=>!movedTokens.has(t)&&Math.abs(t.x-x)<88&&Math.abs(t.y-(y-55))<20).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];p.setX(next);if(move){p.setData('minX',next-move).setData('maxX',next+move);(p.body as Phaser.Physics.Arcade.Body).reset(next,y);(p.body as Phaser.Physics.Arcade.Body).setVelocityX(70*p.getData('direction'))}else p.refreshBody();if(t){t.setX(t.x+dx);(t.body as Phaser.Physics.Arcade.Body).reset(t.x,t.y);movedTokens.add(t)}}
     const occupied:number[]=[];for(const obj of [...this.powerups.getChildren(),...this.antagonists.getChildren()]){const p=obj as Phaser.Physics.Arcade.Image;let x=p.x;if(p.getData('fixedHazard')){occupied.push(x);continue}if(this.levelCode==='EXO-2'){if(this.layoutRun>0){const anchor=ledges.filter(l=>Math.abs(l.y-(p.y+55))<20&&Math.abs(l.x-p.x)<320&&protectedPoints.every(c=>Math.abs(l.x-c)>100)).sort((a,b)=>a.x-b.x);if(anchor.length)x=anchor[Math.floor(random()*anchor.length)].x+(random()<.5?-28:28);else x=p.x+(random()<.5?-45:45)}}else{x=safeGroundX(p.x,random,protectedPoints,occupied,180)}p.setX(x);(p.body as Phaser.Physics.Arcade.Body).reset(x,p.y);occupied.push(x)}
   }
   setupResearchHazards(){
@@ -314,7 +324,7 @@ class LevelScene extends Phaser.Scene{
         top:body.top,bottom:body.bottom,
       }];
     });
-    for(const [baseX] of SECRET_SITES){
+    for(const [baseX] of (this.levelCode==='NS-1'?SECRET_SITES.slice(0,2):SECRET_SITES)){
       const occupied=this.secrets.map(secret=>secret.x);
       const reserved=[...protectedXs(this.levelCode),...occupied];
       const target=this.layoutRun?safeGroundX(baseX,this.layoutRandom,reserved,[],140):baseX;
@@ -325,9 +335,40 @@ class LevelScene extends Phaser.Scene{
       this.secrets.push({x,y,sample,marker,ledge,revealed:false});
     }
   }
+  addPastaScannerRoute(){
+    const route=PASTA_SCANNER_ROUTE.map(({x,y,kind})=>{
+      const ledge=this.platform(x,y).setTexture(`pasta-${kind}`).setAlpha(.18);
+      if(ledge.body)ledge.body.enable=false;
+      return ledge;
+    });
+    const first=PASTA_SCANNER_ROUTE[0];
+    const last=PASTA_SCANNER_ROUTE[2];
+    const sample=this.token(last.x,last.y-52).setTint(0xffd166).setData('bonus',true);
+    sample.disableBody(true,true);
+    const beacon=this.add.circle(last.x,last.y-52,15,0xffd166,.28).setStrokeStyle(2,0xffd166,.75).setDepth(5);
+    const marker=this.add.text(first.x,525,'SCAN FOR BONUS ROUTE',{fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'900',color:'#ffe08f',stroke:'#07152f',strokeThickness:5}).setOrigin(.5).setDepth(5);
+    this.secrets.push({x:first.x,y:first.y,sample,marker,ledge:route[0],revealed:false,route,beacon});
+  }
+
   scan(time:number){if(time<this.scanUntil){this.scanUntil=0;this.scanRing.setVisible(false);this.showMessage('SCANNER OFF',800);return}if(time<this.scanReady)return;this.scanReady=time+9000;this.scanUntil=time+6000;this.soundFeedback(940);this.showMessage('RESEARCH SCANNER ACTIVE — LOOK FOR HIDDEN DATA',1400)}
   updateScanner(time:number){
-    const active=time<this.scanUntil;this.scanRing.setVisible(active);if(active){this.scanRing.setPosition(this.player.x,this.player.y).setRadius(150+20*Math.sin(time/120));for(const s of this.secrets){if(!s.revealed&&Math.abs(this.player.x-s.x)<370){s.revealed=true;s.ledge.setAlpha(1).setTint(0x8deeff);if(s.ledge.body){s.ledge.body.enable=secretCollisionEnabled(true);s.ledge.refreshBody()}s.sample.enableBody(true,s.x,s.y-52,true,true);s.marker.setText('BONUS +750');this.soundFeedback(740)}}}
+    const active=time<this.scanUntil;
+    this.scanRing.setVisible(active);
+    if(active){
+      this.scanRing.setPosition(this.player.x,this.player.y).setRadius(150+20*Math.sin(time/120));
+      for(const secret of this.secrets){
+        if(secret.revealed||Math.abs(this.player.x-secret.x)>=370)continue;
+        secret.revealed=true;
+        for(const ledge of secret.route??[secret.ledge]){
+          ledge.setAlpha(1).setTint(0x8deeff);
+          if(ledge.body){ledge.body.enable=secretCollisionEnabled(true);ledge.refreshBody()}
+        }
+        secret.sample.enableBody(true,secret.sample.x,secret.sample.y,true,true);
+        secret.beacon?.setVisible(false);
+        secret.marker.setText(secret.route?'PASTA ROUTE  ↑  +750':'BONUS +750');
+        this.soundFeedback(740);
+      }
+    }
     let identified='';for(const obj of this.antagonists.getChildren()){const a=obj as Phaser.Physics.Arcade.Image;if(!a.active)continue;if(active&&Math.abs(a.x-this.player.x)<370){a.setTint(0xffd166);identified=a.getData('ray')?RAYS[a.getData('ray') as RayKind].label+' RADIATION':String(a.getData('type')).replaceAll('-',' ').toUpperCase();const kind=a.getData('ray') as RayKind|undefined;if(kind&&!this.zoneVisited.has('ray:'+kind)){this.zoneVisited.add('ray:'+kind);this.showMessage(RAYS[kind].description+' (game signal)',2200)}}else a.clearTint()}
     this.scannerHud.setText(`${isTouchLayout()?'SCAN':'E / X SCAN'}: ${active?'ACTIVE':time<this.scanReady?`${Math.ceil((this.scanReady-time)/1000)}s`:'READY'}   •   SECRET DATA ${this.bonus}/3${this.levelCode==='EXO-2'?`   •   TRANSITS ${(this as unknown as TransitScene).evidence}/3`:''}${identified?`   •   ${identified}`:''}`);
   }
@@ -425,8 +466,9 @@ class LevelScene extends Phaser.Scene{
 
   createPulsar(x:number,index:number,pattern?:NeutronBeam){
     const star=this.add.image(x,190,'pulsar').setDepth(4);
-    const beam=this.add.rectangle(x,190,pattern?.length??730,24,0x58e6ff,.18).setOrigin(0,.5).setDepth(3);
+    const beam=this.add.graphics({x,y:190}).setDepth(3);
     beam.setData('pattern',pattern);
+    beam.setData('length',pattern?.length??730);
     this.hazards.push(beam);
     this.tweens.add({targets:star,angle:360,duration:2800+index*500,repeat:-1});
   }
@@ -614,16 +656,22 @@ class LevelScene extends Phaser.Scene{
       const {active,warning,angle}=pattern
         ?neutronSweep(time-this.levelStart,pattern,i%2===1)
         :{active:cycle>=4500,warning:cycle>3500&&cycle<4500,angle:(time/22+i*130)%360};
-      beam.setAlpha(active?.92:warning?.7:.08);
-      beam.setFillStyle(active?0x7df4ff:warning?0xffd166:0x58e6ff);
-      beam.setStrokeStyle(active?2:0,0xf4ffff,.95);
-      beam.angle=angle;
+      const length=beam.getData('length') as number;
+      const halo=pulsarCone(0,0,length,angle,PULSAR_HALO_HALF_ANGLE);
+      const core=pulsarCone(0,0,length,angle,PULSAR_CORE_HALF_ANGLE);
+      beam.clear();
+      beam.fillStyle(warning?0xffbd63:0x6f95e8,active?.17:warning?.23:.045)
+        .fillTriangle(halo.x1,halo.y1,halo.x2,halo.y2,halo.x3,halo.y3);
+      if(warning){
+        beam.lineStyle(2,0xffd58a,.85).strokeTriangle(core.x1,core.y1,core.x2,core.y2,core.x3,core.y3);
+      }
       if(!active)return;
+      beam.fillStyle(0x7df4ff,.69).fillTriangle(core.x1,core.y1,core.x2,core.y2,core.x3,core.y3);
+      beam.lineStyle(2,0xe4ffff,.94).strokeTriangle(core.x1,core.y1,core.x2,core.y2,core.x3,core.y3);
       if(pattern&&CHECKPOINT_XS.some(x=>Math.abs(this.player.x-x)<100))return;
-      const radians=Phaser.Math.DegToRad(angle);
-      const length=pattern?beam.width-10:720;
-      const line=new Phaser.Geom.Line(beam.x,beam.y,beam.x+Math.cos(radians)*length,beam.y+Math.sin(radians)*length);
-      if(Phaser.Geom.Intersects.LineToRectangle(line,player))this.hurt();
+      const hit=pulsarCone(beam.x,beam.y,length,angle,PULSAR_CORE_HALF_ANGLE);
+      const triangle=new Phaser.Geom.Triangle(hit.x1,hit.y1,hit.x2,hit.y2,hit.x3,hit.y3);
+      if(Phaser.Geom.Intersects.RectangleToTriangle(player,triangle))this.hurt();
     });
   }
 }
@@ -667,6 +715,7 @@ class NeutronScene extends LevelScene{
     }const zones:[[number,number,number,string,string],...Array<[number,number,number,string,string]>]=[[0,2100,0x364d73,'ATMOSPHERE','MAGNETIC FIELD + HOT PLASMA'],[2100,4400,0x5c6077,'OUTER CRUST','IRON-RICH NUCLEI + ELECTRONS'],[4400,7000,0x65415f,'INNER CRUST','NEUTRON DRIP'],[7000,9200,0x513246,'NUCLEAR PASTA','RODS, SLABS, AND TUBES']];zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,GAME_HEIGHT/2,x1-x0,GAME_HEIGHT,color,.48).setDepth(0);this.regions.push({start:x0,end:x1,title,subtitle:sub})});for(let i=0;i<180;i++)this.add.circle(Phaser.Math.Between(0,WORLD_WIDTH),Phaser.Math.Between(230,560),Phaser.Math.Between(3,9),Phaser.Math.RND.pick([0xffffff,0x7ce9ff,0xff7bc7]),.32).setDepth(1)}
   token(x:number,y:number){const t=this.tokens.create(x,y,'sample') as Phaser.Physics.Arcade.Image;t.setData('baseY',y);t.setData('phase',Phaser.Math.FloatBetween(0,6.28));t.setData('artKey',t.texture.key);return t}
   buildLevel(){GROUND_SEGMENTS.forEach(([start,end])=>this.ground(start,610,end-start));const ledges=[[420,500,0],[760,440,0],[1120,375,90],[1500,455,0],[1900,350,120],[2280,500,0],[2680,405,100],[3100,330,0],[3500,470,130],[3950,380,0],[4380,500,0],[4800,420,120],[5250,340,0],[5700,465,90],[6150,370,0],[6600,500,130],[7050,420,0],[7500,330,100],[7950,460,0],[8400,370,130],[8750,500,0]];ledges.forEach(([x,y,m])=>{this.platform(x,y,m);this.token(x,y-55)});CHECKPOINT_XS.forEach(x=>this.checkpointFlag(x,540,500));this.powerup(3250,540,'shield','shield');this.powerup(6350,540,'speed','speed');this.powerup(8050,540,'boost','gravity');this.addNeutronEncounters('NS-1','crustEnemy')}
+  createSecrets(){this.addPastaScannerRoute();super.createSecrets()}
   updateInteractions(){super.updateInteractions();const x=this.player.x;
     if(x>1130 && x<1320 && !this.zoneVisited.has('emitter-lesson')){
       this.zoneVisited.add('emitter-lesson');
@@ -674,7 +723,7 @@ class NeutronScene extends LevelScene{
     }
     if(x>2670 && x<2920 && !this.zoneVisited.has('sweep-lesson')){
       this.zoneVisited.add('sweep-lesson');
-      this.showMessage('AMBER BEAM: WAIT FOR THE SWEEP TO END',2400);
+      this.showMessage('AMBER WARNS • AVOID THE BRIGHT SWEEP CORE',2400);
     }
     if(x>2600)this.showDiscovery('pulsar');if(x>2300)this.showDiscovery('crust');if(x>4550)this.showDiscovery('neutronDrip');if(x>7150)this.showDiscovery('nuclearPasta')}
 }

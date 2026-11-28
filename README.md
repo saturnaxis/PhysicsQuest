@@ -31,6 +31,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 
 - **Jump timing.** Tap for a short hop or hold for a full first jump. Press again in midair for a full double jump. There is a brief grace period after leaving a ledge and a short buffer for a jump pressed just before landing.
 - **Camera.** The viewpoint looks ahead in the direction of travel. Gold markers show where the upper route drops to lower platforms in Transit Light Curve.
+- **Pulsar sweeps.** The amber outline warns of an upcoming sweep. Only the bright inner cone can deal damage.
 - **Scanner.** Reveals nearby secret ledges and optional samples and identifies nearby hazards. It runs for up to six seconds, and activations are at least nine seconds apart. Once revealed, a secret ledge stays solid for the rest of the run. Jump beside it from the ground, then steer onto the ledge.
 - **Secret samples.** Each is worth 750 points. The research station counts regular samples toward the required 16.
 - **Hazards.** A stomp from above can neutralize eligible enemies for 200 points. Watch the warning and recovery intervals around radiation-themed hazards and rotating pulsar beams.
@@ -43,7 +44,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 | --- | --- | --- |
 | Astronomy | **EXO-1 · Exoplanet Explorer** | Cross terrestrial, super-Earth, Neptune-like, and gas-giant zones with different environments and hazards. |
 | Astronomy | **EXO-2 · Transit Light Curve** | Move between upper full-starlight platforms and lower in-transit platforms. Record three dips to compare depth, period, and duration. Background binaries, stellar noise, and instrumental glitches represent false positives. |
-| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. |
+| Astronomy | **NS-1 · Surface & Crust** | Descend through the atmosphere and crust, encountering neutron drip, proposed nuclear pasta shapes, and warned crustquakes. Learn the emitter and pulsar warnings in separate stretches. Scan near the gold beacon to reveal an optional high route to a bonus sample. |
 | Astronomy | **NS-2 · Core Descent** | Navigate currents and vortices while exploring models of the superfluid outer core and the uncertain inner core. Time moving-ledge crossings around combined beam and emitter hazards. |
 | Condensed Matter | **CM-1 · Molecular Materials** | Cross zones where conjugation, ordered packing, and disorder affect the arcade model of carrier mobility. |
 | Condensed Matter | **CM-2 · Charge Transport** | Navigate electric fields, carrier hopping, traps, and donor–acceptor interfaces. |

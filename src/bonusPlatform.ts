@@ -30,3 +30,10 @@ export function findBonusLedgeX(target: number, obstacles: JumpObstacle[], reser
   }
   return best;
 }
+
+// Return to the main floor after the highest ledge. The exit remains at ground level.
+export const PASTA_SCANNER_ROUTE = [
+  {x:8610,y:474,kind:'gnocchi'},
+  {x:8775,y:380,kind:'spaghetti'},
+  {x:8960,y:294,kind:'lasagna'},
+] as const;

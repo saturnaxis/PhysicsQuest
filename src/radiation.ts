@@ -53,3 +53,16 @@ export function neutronSweep(elapsed: number, beam: NeutronBeam, reverse: boolea
   const angle = 90 + direction * (45 - 90 * Math.max(0, activeTime) / beam.activeMs);
   return {active, warning, angle};
 }
+
+export const PULSAR_HALO_HALF_ANGLE = 13;
+export const PULSAR_CORE_HALF_ANGLE = 5;
+
+export function pulsarCone(x: number, y: number, length: number, angle: number, halfAngle: number) {
+  const left = (angle - halfAngle) * Math.PI / 180;
+  const right = (angle + halfAngle) * Math.PI / 180;
+  return {
+    x1:x, y1:y,
+    x2:x+Math.cos(left)*length, y2:y+Math.sin(left)*length,
+    x3:x+Math.cos(right)*length, y3:y+Math.sin(right)*length,
+  };
+}
