@@ -6,6 +6,10 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.26
+
+- Piloted two longer secret rooms. Planet Archive uses a branching jump route based on planet radius. Pasta Cavern lets players place a flat sheet, then cross the bridge they built to unlock the portal.
+
 ## 0.6.25
 
 - Redesigned secret rooms with eight level-themed backdrops and distinct platform and switch layouts.
