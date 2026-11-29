@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { EXO_BACKGROUND_ASSETS, GRAPHICS_MODE_KEY, readGraphicsMode, toggleGraphicsMode, useEnhancedBackground } from './graphicsMode';
+import { resetProgress } from './progressReset';
+
+describe('enhanced graphics pilot', () => {
+  it('defaults to classic and accepts only the saved enhanced value', () => {
+    for (const value of [null, 'classic', 'invalid']) expect(readGraphicsMode({getItem: () => value})).toBe('classic');
+    expect(readGraphicsMode({getItem: key => key === GRAPHICS_MODE_KEY ? 'enhanced' : null})).toBe('enhanced');
+    expect(readGraphicsMode({getItem: () => { throw new Error('unavailable'); }})).toBe('classic');
+  });
+  it('toggles in either direction', () => {
+    expect(toggleGraphicsMode('classic')).toBe('enhanced');
+    expect(toggleGraphicsMode('enhanced')).toBe('classic');
+  });
+  it('only changes EXO-1 when enhanced is selected and every asset is available', () => {
+    expect(useEnhancedBackground('EXO-1', 'enhanced', () => true)).toBe(true);
+    expect(useEnhancedBackground('EXO-1', 'classic', () => true)).toBe(false);
+    for (const level of ['EXO-2','NS-1','NS-2','CM-1','CM-2','PER-1','PER-2']) expect(useEnhancedBackground(level, 'enhanced', () => true)).toBe(false);
+    for (const [missing] of EXO_BACKGROUND_ASSETS) expect(useEnhancedBackground('EXO-1', 'enhanced', key => key !== missing)).toBe(false);
+  });
+  it('preserves graphics preferences through a progress reset', () => {
+    const data = new Map([[GRAPHICS_MODE_KEY, 'enhanced'], ['physicsQuestRun:EXO-1', '2']]);
+    expect(resetProgress({get length() { return data.size; }, key: i => [...data.keys()][i] ?? null, removeItem: key => {data.delete(key);}})).toBe(1);
+    expect(data.get(GRAPHICS_MODE_KEY)).toBe('enhanced');
+  });
+});

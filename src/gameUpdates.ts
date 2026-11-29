@@ -1,6 +1,7 @@
 import { version } from '../package.json';
 
 const dialog = document.querySelector<HTMLDialogElement>('#game-updates')!;
+const menuActions = document.querySelector<HTMLElement>('#menu-top-actions')!;
 const checkButton = document.querySelector<HTMLButtonElement>('#check-update')!;
 const applyButton = document.querySelector<HTMLButtonElement>('#apply-update')!;
 const status = document.querySelector<HTMLElement>('#update-status')!;
@@ -97,6 +98,7 @@ applyButton.addEventListener('click', async () => {
 });
 
 export function showGameUpdates(visible: boolean) {
+  menuActions.hidden = !visible;
   checkButton.hidden = !visible;
   if (!visible && dialog.open) dialog.close();
   if (visible && reloadPending) window.location.reload();

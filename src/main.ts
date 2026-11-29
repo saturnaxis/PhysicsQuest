@@ -7,6 +7,10 @@ import { DiscoverySequence } from './discoveryTiming';
 import { AvatarDoubleTap } from './avatarDoubleTap';
 import { toggleFullscreen } from './fullscreen';
 import { showGameUpdates } from './gameUpdates';
+import { showProgressReset } from './menuProgressReset';
+import { currentGraphicsMode, showGraphicsMode } from './menuGraphicsMode';
+import { useEnhancedBackground } from './graphicsMode';
+import { drawEnhancedExoBackground, preloadExoArt } from './enhancedExoArt';
 import { showFirstLaunchTip } from './menuWelcome';
 import { drawWarning, drawZoneMarks, showExperiment, type ZoneMark } from './scienceVisuals';
 import { BONUS_LEDGE_Y, findBonusLedgeX, PASTA_SCANNER_ROUTE } from './bonusPlatform';
@@ -58,6 +62,7 @@ window.addEventListener('pointerdown',resumeMusic);window.addEventListener('keyd
 
 class BootScene extends Phaser.Scene{
   constructor(){super('boot')}
+  preload(){preloadExoArt(this)}
   create(){
     this.makeTextures();
     const lion = this.textures.get('lion').getSourceImage();
@@ -105,9 +110,13 @@ class MenuScene extends Phaser.Scene{
     this.showLegacyScores=false;
     this.avatarDoubleTap.reset();
     showGameUpdates(true);
+    showProgressReset(true);
+    showGraphicsMode(true);
     showFirstLaunchTip(true);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       showGameUpdates(false);
+      showProgressReset(false);
+      showGraphicsMode(false);
       showFirstLaunchTip(false);
     });
     this.musicVolume=readMusicVolume();playMusic('menu');this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopMusic);
@@ -123,7 +132,7 @@ class MenuScene extends Phaser.Scene{
     this.add.text(64,35,'PHYSICS QUEST',{fontFamily:RETRO_FONT,fontSize:'26px',fontStyle:'bold',color:'#5ce1e6',stroke:'#1c1731',strokeThickness:3});
     this.add.text(62,65,'RESEARCH RUN',{fontFamily:RETRO_FONT,fontSize:'46px',fontStyle:'bold',color:'#fff1d6',stroke:'#1c1731',strokeThickness:4});
     this.add.text(64,119,'CHOOSE A RESEARCH AREA',{fontFamily:RETRO_FONT,fontSize:'18px',fontStyle:'bold',color:'#ffd166'});
-    const journalButton = this.add.text(GAME_WIDTH - 24, 34, isTouchLayout()?'DISCOVERY JOURNAL':'DISCOVERY JOURNAL  •  J', {fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'bold',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(1,0).setInteractive({useHandCursor:true});
+    const journalButton = this.add.text(GAME_WIDTH - 24, 34, isTouchLayout()?'DISCOVERY\nJOURNAL':'DISCOVERY\nJOURNAL · J', {fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'bold',color:'#07152f',backgroundColor:'#ffd166',align:'center',padding:{x:10,y:6}}).setOrigin(1,0).setInteractive({useHandCursor:true});
     const showJournal = () => {
       if (openMenuDialog()) return;
       openJournal();
@@ -629,7 +638,16 @@ class LevelScene extends Phaser.Scene{
     for(let i=0;i<25;i++){const x=Phaser.Math.Between(100,WORLD_WIDTH);const y=Phaser.Math.Between(70,430);const c=Phaser.Math.RND.pick([0x54d6ff,0xff7bc7,0xffd166,0x7d8cff]);this.add.circle(x,y,Phaser.Math.Between(16,48),c,.25).setScrollFactor(.25).setStrokeStyle(4,0xffffff,.1)}
     const sunA=this.add.circle(1030,150,84,0xffc247).setScrollFactor(.12).setStrokeStyle(18,0xff713f,.25);const sunB=this.add.circle(1190,245,52,0x74dcff).setScrollFactor(.12).setStrokeStyle(12,0xffffff,.18);if(!this.reducedArtMotion.matches)this.tweens.add({targets:[sunA,sunB],alpha:{from:.75,to:1},duration:1200,yoyo:true,repeat:-1});
   }
-  createBackground(){this.starfieldBackground();const zones:[[number,number,number,string,string],...Array<[number,number,number,string,string]>]=[[0,2300,0x814a37,'TERRESTRIAL','ROCKY WORLDS'],[2300,4600,0x67436f,'SUPER-EARTH','LARGER THAN EARTH'],[4600,6900,0x255a78,'NEPTUNE-LIKE','ICY GIANTS'],[6900,9200,0x6d5231,'GAS GIANT','DEEP ATMOSPHERES']];zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,375,x1-x0,470,color,.13).setDepth(-1);this.regionSign(x0,title,sub)});[[1130,315,68,0xd56b45],[3450,300,94,0x9b6dc7],[5750,320,110,0x45a6c8],[8050,285,145,0xd39a4c]].forEach(([x,y,r,c])=>this.add.circle(x,y,r,c,.45).setStrokeStyle(8,0xffffff,.12).setDepth(0))}
+  createBackground(){
+    if(useEnhancedBackground(this.levelCode,currentGraphicsMode(),key=>this.textures.exists(key))){
+      drawEnhancedExoBackground(this);
+      this.regionSign(0,'TERRESTRIAL','ROCKY WORLDS');
+      this.regionSign(2300,'SUPER-EARTH','LARGER THAN EARTH');
+      this.regionSign(4600,'NEPTUNE-LIKE','ICY GIANTS');
+      this.regionSign(6900,'GAS GIANT','DEEP ATMOSPHERES');
+      return;
+    }
+    this.starfieldBackground();const zones:[[number,number,number,string,string],...Array<[number,number,number,string,string]>]=[[0,2300,0x814a37,'TERRESTRIAL','ROCKY WORLDS'],[2300,4600,0x67436f,'SUPER-EARTH','LARGER THAN EARTH'],[4600,6900,0x255a78,'NEPTUNE-LIKE','ICY GIANTS'],[6900,9200,0x6d5231,'GAS GIANT','DEEP ATMOSPHERES']];zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,375,x1-x0,470,color,.13).setDepth(-1);this.regionSign(x0,title,sub)});[[1130,315,68,0xd56b45],[3450,300,94,0x9b6dc7],[5750,320,110,0x45a6c8],[8050,285,145,0xd39a4c]].forEach(([x,y,r,c])=>this.add.circle(x,y,r,c,.45).setStrokeStyle(8,0xffffff,.12).setDepth(0))}
   ground(x:number,y:number,w:number){
     const count=Math.ceil(w/64);
     for(let tile=0;tile<count;tile++){

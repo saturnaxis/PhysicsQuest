@@ -21,7 +21,11 @@
       <div id="discovery-announcements" role="status" aria-atomic="true">
         <div id="discovery-toast" hidden></div>
       </div>
-      <button id="check-update" type="button" hidden>Check for updates</button>
+      <div id="menu-top-actions" hidden>
+        <button id="check-update" type="button" hidden>Check for updates</button>
+        <button id="reset-progress" type="button" hidden>Reset Progress</button>
+        <button id="graphics-mode" type="button" aria-label="Enhanced graphics (Exoplanet Explorer pilot)" aria-pressed="false" hidden>Graphics<br><span data-mode-label>Classic</span></button>
+      </div>
     </main>
     <dialog id="game-updates" class="menu-dialog" aria-labelledby="update-title">
       <h2 id="update-title">Game updates</h2>
@@ -30,6 +34,15 @@
       <form method="dialog">
         <button id="apply-update" type="button" hidden>Update now</button>
         <button type="submit" autofocus>Close</button>
+      </form>
+    </dialog>
+    <dialog id="reset-progress-dialog" class="menu-dialog" aria-labelledby="reset-progress-title" aria-describedby="reset-progress-description">
+      <h2 id="reset-progress-title">Reset progress?</h2>
+      <p id="reset-progress-description">This clears your level and secret room completions, unlocked researchers, Discovery Journal, and all local high scores on this device. You will start again as the Lion Cub. Music and graphics settings will be kept.</p>
+      <p id="reset-progress-status" role="status"></p>
+      <form method="dialog">
+        <button type="submit" autofocus>Cancel</button>
+        <button id="confirm-reset-progress" type="button">Reset Progress</button>
       </form>
     </dialog>
     <dialog id="first-launch-tip" class="menu-dialog" aria-labelledby="first-launch-title">

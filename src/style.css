@@ -162,24 +162,37 @@
 .touch-layout .card-key-hint, #card-buttons:empty + .card-key-hint { display: none; }
 
 #game { container-type: size; }
-#check-update {
+#menu-top-actions:not([hidden]) {
   position: absolute;
   z-index: 1;
-  inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(100cqh, 56.25cqw) * .045);
-  inset-inline-start: 61%;
-  transform: translateX(-50%);
-  max-width: 35%;
-  text-align: center;
+  inset-block-start: calc((100cqh - min(100cqh, 56.25cqw)) / 2 + min(min(100cqh, 56.25cqw) * .045, max(2px, min(100cqh, 56.25cqw) * .178 - 50px)));
+  inset-inline-start: calc((100cqw - min(100cqw, 177.778cqh)) / 2 + min(100cqw, 177.778cqh) * .565);
+  width: calc(min(100cqw, 177.778cqh) * .318);
+  display: flex;
+  align-items: stretch;
+  gap: clamp(4px, .5cqw, 8px);
+  pointer-events: none;
+}
+#menu-top-actions button {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 9px;
+  padding: 4px clamp(4px, .7cqw, 9px);
   border: 1px solid #5ce1e6;
-  border-radius: 8px;
   background: #07152f;
   color: #fff;
-  font: 700 13px system-ui, sans-serif;
+  font: 700 clamp(10px, 1.8cqh, 13px) system-ui, sans-serif;
+  line-height: 1.15;
+  text-align: center;
   touch-action: manipulation;
   cursor: pointer;
+  pointer-events: auto;
 }
+#reset-progress { border-color: #ffd166 !important; color: #ffd166 !important; }
+#reset-progress-dialog form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#confirm-reset-progress { background: #793e45; border-color: #f5a1a1; }
+#reset-progress-status:empty { display: none; }
+#reset-progress-status { color: #ffd166; }
 .menu-dialog {
   width: min(360px, 90vw);
   max-height: 90dvh;
@@ -345,7 +358,7 @@
   font-family: var(--retro-display); text-transform: uppercase; letter-spacing: -.025em;
   font-weight: 800; text-shadow: 2px 2px 0 var(--window-ink);
 }
-#card-buttons button, .menu-dialog button, #discovery-journal button, #check-update {
+#card-buttons button, .menu-dialog button, #discovery-journal button, #menu-top-actions button {
   min-height: 48px; border-radius: 0; box-shadow: inset 2px 2px 0 #ffffff45, inset -2px -2px 0 #1c173155;
 }
 /* Long-form reading stays in the system sans-serif. */
@@ -369,3 +382,8 @@
   #researcher-profile p { margin: 3px 0; }
   #researcher-profile form { margin-top: 6px; }
 }
+
+/* Compact three-button menu strip; the Journal remains on the canvas. */
+#graphics-mode { color: #bdeff2 !important; }
+#graphics-mode [data-mode-label] { color: #ffd166; font-weight: 800; }
+#graphics-mode[aria-pressed="true"] { background: #214456; border-color: #7be4b1; }

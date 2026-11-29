@@ -168,3 +168,11 @@ Discovery summaries appear for 3–5 seconds with a 1.5-second gap between autom
 ### Main-menu cleanup (v0.6.38)
 
 The completion badge legend is stacked below the right-hand level cards. The menu Scan button is replaced by a small profile hint; double-tap the same avatar within 450 ms on touchscreens, or use E / controller X. A single tap still selects the avatar. Gameplay Scan is unchanged.
+
+### Reset progress (v0.6.39)
+
+Use **Reset Progress** next to **Check for updates** on the main menu. Confirm to clear local level and secret room completions, researcher unlocks and selection, Discovery Journal, and current and legacy high scores. Music volume and the first-launch tip setting are preserved. The game reloads with the Lion Cub available and all expeditions still accessible. Cancel leaves progress unchanged.
+
+### Enhanced graphics pilot (v0.7.00)
+
+Use **Graphics: Classic / Enhanced** beside Reset Progress. Classic is the default, and the preference persists across sessions and progress resets. Enhanced currently changes only the EXO-1 background: pre-rendered nebula and binary stars, a distant asteroid layer, and four textured planetary specimens. All foreground sprites, platforms, hazards, scoring, and secret rooms retain their existing behavior and art. Missing background textures automatically fall back to Classic. The six WebP files are bundled and precached for offline play; `python scripts/render-exo-background.py` regenerates them (development-only NumPy and Pillow). No new runtime dependencies.

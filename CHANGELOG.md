@@ -6,6 +6,17 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.00
+
+- Begin enhanced graphics milestone with an EXO-1-only pilot: original pre-rendered nebula, binary stars, textured planets and distant asteroids on three parallax layers. Classic art, gameplay geometry and all secret rooms are unchanged.
+- Add a persistent Classic/Enhanced menu toggle beside Reset Progress. Classic is the default; all other expeditions retain Classic graphics for now. Bundle all six WebP assets locally for the existing PWA precache, with Classic fallback if any asset is unavailable.
+- Make the Discovery Journal button two lines and preserve graphics settings when resetting progression.
+- Add graphics mode regression tests and a reproducible offline background renderer.
+
+## 0.6.39
+
+- Add a menu-only Reset Progress button next to Check for updates, with a cancel-first confirmation. Clear completion records, researcher selection/unlocks, journal entries, and current/legacy scores while preserving music and first-launch settings; reload to refresh in-memory state.
+
 ## 0.6.38
 
 - Stack the completion badge legend beneath the right-hand level cards (below Core Descent in Astronomy). Remove the menu Scan button; double-tap an avatar on touchscreens to inspect its profile. Keyboard E and controller X remain unchanged. Add double-tap regression tests.
