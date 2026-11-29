@@ -23,7 +23,7 @@ Open the GitHub Pages address shown under **Settings → Pages**. Select a resea
 | Restart the level | R | | **Play again** on the results card |
 | Toggle full screen | F during a level | | **Full screen** on the main menu, where supported |
 | Change avatar on the menu | C | LB / RB | Select a portrait |
-| Inspect highlighted researcher | E | X | Scan button |
+| Inspect highlighted researcher | E | X | Double-tap a portrait |
 | Adjust or mute music on the menu | `[`, `]`, or M | | **−**, **+**, or **Mute** |
 
 Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the same movement and collision size.
@@ -146,7 +146,7 @@ All four avatars now use a clear right-facing profile and a four-frame side-view
 
 ### Researcher progression (v0.6.35)
 
-The existing main menu keeps all four avatar cards visible. Choose a card or cycle with C / controller LB or RB. Press Scan (E / controller X / the Scan button) to open its profile; close with E, Esc, X, B, or Close. Locked researchers may be inspected, but choose an unlocked researcher before starting an expedition. Previous level completion records automatically qualify for unlocks.
+The existing main menu keeps all four avatar cards visible. Choose a card or cycle with C / controller LB or RB. Press Scan (E / controller X) or double-tap a portrait on a touchscreen to open its profile; close with E, Esc, X, B, or Close. Locked researchers may be inspected, but choose an unlocked researcher before starting an expedition. Previous level completion records automatically qualify for unlocks.
 
 | Researcher | Unlock | Main-expedition bonuses |
 |---|---|---|
@@ -159,8 +159,12 @@ All expeditions remain open. Abilities are passive and do not alter secret-room 
 
 ### Main-menu badge legend (v0.6.36)
 
-The legend beside the control instructions uses the same gold star (level completed) and cyan key (secret room solved) icons as the level cards. It is visible on desktop and touch layouts.
+The two-row legend beneath the right-hand level cards uses the same gold star (level completed) and cyan key (secret room solved) icons as the level cards. It is visible on desktop and touch layouts.
 
 ### Discovery recall and open ceiling (v0.6.37)
 
 Discovery summaries appear for 3–5 seconds with a 1.5-second gap between automatic cards. Press Scan (E / controller X / touch Scan) to reread the most recently displayed card for seven seconds, even during scanner cooldown. Turning an active scanner off does not recall a card. Newly earned discoveries take precedence; the journal retains the full text. Main-level jumps can travel above the screen without a ceiling collision; the camera stays vertically fixed and a gold marker indicates the avatar while fully off-screen. Secret rooms retain their existing boundaries.
+
+### Main-menu cleanup (v0.6.38)
+
+The completion badge legend is stacked below the right-hand level cards. The menu Scan button is replaced by a small profile hint; double-tap the same avatar within 450 ms on touchscreens, or use E / controller X. A single tap still selects the avatar. Gameplay Scan is unchanged.

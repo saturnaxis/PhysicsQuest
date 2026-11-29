@@ -6,6 +6,10 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.38
+
+- Stack the completion badge legend beneath the right-hand level cards (below Core Descent in Astronomy). Remove the menu Scan button; double-tap an avatar on touchscreens to inspect its profile. Keyboard E and controller X remain unchanged. Add double-tap regression tests.
+
 ## 0.6.37
 
 - Shortened discovery toasts to 3–5 seconds by summary word count, with a 1.5-second gap between cards, compact spacing and a 250 ms fade. Scan recalls the latest displayed discovery for seven seconds, including during scanner cooldown; new discoveries take priority.

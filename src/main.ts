@@ -4,6 +4,7 @@ import { touchControls } from './touchControls';
 import { activateCardSelection, hideCard, moveCardSelection, setCardNote, showCard } from './card';
 import { animateDiscovery, hideDiscovery, openJournal, journal, recordDiscovery } from './discovery';
 import { DiscoverySequence } from './discoveryTiming';
+import { AvatarDoubleTap } from './avatarDoubleTap';
 import { toggleFullscreen } from './fullscreen';
 import { showGameUpdates } from './gameUpdates';
 import { showFirstLaunchTip } from './menuWelcome';
@@ -88,6 +89,7 @@ class MenuScene extends Phaser.Scene{
   private menuStars: Array<{star:Phaser.GameObjects.Rectangle;speed:number}>=[];
   private avatarSprites: Phaser.GameObjects.Image[]=[];
   private avatarLocks: Phaser.GameObjects.Graphics[]=[];
+  private avatarDoubleTap=new AvatarDoubleTap();
   private prevAvatarLB=false;
   private prevAvatarRB=false;
   private portraitFrames=new Map<string,string>();
@@ -101,6 +103,7 @@ class MenuScene extends Phaser.Scene{
   constructor(){super('menu')}
   create(data?: { level?: string }){
     this.showLegacyScores=false;
+    this.avatarDoubleTap.reset();
     showGameUpdates(true);
     showFirstLaunchTip(true);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -153,8 +156,8 @@ class MenuScene extends Phaser.Scene{
     this.selectWorld(previousWorld>=0?previousWorld:this.world);
     const previousLevel=RESEARCH_WORLDS[this.world].levels.findIndex(level=>level.code===data?.level);
     if(previousLevel>=0)this.selectLevel(previousLevel);
-    this.avatar=readAvatar();this.avatarCards=[];this.avatarSprites=[];this.avatarLocks=[];this.add.rectangle(970,495,480,178,0x081a35,.96).setStrokeStyle(3,0x5ce1e6);this.add.text(970,424,isTouchLayout()?'CHOOSE YOUR AVATAR':'CHOOSE YOUR AVATAR  •  C / LB / RB',{fontFamily:'Arial, sans-serif',fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5);AVATARS.forEach((a,i)=>{const x=800+i*113;const card=this.add.rectangle(x,498,103,108,0x17345c).setStrokeStyle(2,0x5ce1e6).setInteractive({useHandCursor:true});this.avatarCards.push(card);this.avatarSprites.push(this.add.image(x,482,a.key).setScale(.95));this.avatarLocks.push(this.add.graphics({x:x+25,y:450}).fillStyle(0x1c1731).fillRect(0,0,20,20).fillStyle(0xffd166).fillRect(4,8,12,10).fillRect(6,2,8,2).fillRect(4,4,2,6).fillRect(14,4,2,6).fillStyle(0x1c1731).fillRect(9,11,2,4));this.add.text(x,527,a.name,{fontFamily:'Arial, sans-serif',fontSize:'12px',fontStyle:'900',color:'#fff',align:'center',wordWrap:{width:96}}).setOrigin(.5);card.on('pointerdown',()=>this.selectAvatar(i))});this.avatarLabel=this.add.text(751,570,'',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#b9d4ef'}).setOrigin(0,.5);
-    this.add.text(1190,570,isTouchLayout()?'SCAN':'SCAN · E / X',{fontFamily:RETRO_FONT,fontSize:'14px',fontStyle:'bold',color:'#07152f',backgroundColor:'#5ce1e6',fixedWidth:108,fixedHeight:42,align:'center',padding:{x:4,y:10}}).setOrigin(1,.5).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.openResearcherProfile());
+    this.avatar=readAvatar();this.avatarCards=[];this.avatarSprites=[];this.avatarLocks=[];this.add.rectangle(970,495,480,178,0x081a35,.96).setStrokeStyle(3,0x5ce1e6);this.add.text(970,424,isTouchLayout()?'CHOOSE YOUR AVATAR':'CHOOSE YOUR AVATAR  •  C / LB / RB',{fontFamily:'Arial, sans-serif',fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5);AVATARS.forEach((a,i)=>{const x=800+i*113;const card=this.add.rectangle(x,498,103,108,0x17345c).setStrokeStyle(2,0x5ce1e6).setInteractive({useHandCursor:true});this.avatarCards.push(card);this.avatarSprites.push(this.add.image(x,482,a.key).setScale(.95));this.avatarLocks.push(this.add.graphics({x:x+25,y:450}).fillStyle(0x1c1731).fillRect(0,0,20,20).fillStyle(0xffd166).fillRect(4,8,12,10).fillRect(6,2,8,2).fillRect(4,4,2,6).fillRect(14,4,2,6).fillStyle(0x1c1731).fillRect(9,11,2,4));this.add.text(x,527,a.name,{fontFamily:'Arial, sans-serif',fontSize:'12px',fontStyle:'900',color:'#fff',align:'center',wordWrap:{width:96}}).setOrigin(.5);card.on('pointerdown',(pointer:Phaser.Input.Pointer)=>this.tapAvatar(i,pointer))});this.avatarLabel=this.add.text(751,570,'',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#b9d4ef'}).setOrigin(0,.5);
+    this.add.text(1190,570,isTouchLayout()?'Double-tap for profile':'E / X: profile',{fontFamily:'Arial, sans-serif',fontSize:'12px',color:'#9fbcdb'}).setOrigin(1,.5);
     this.selectAvatar(this.avatar,true);this.input.keyboard?.on('keydown-C',()=>this.selectAvatar(this.avatar+1));this.input.keyboard?.on('keydown-E',(event:KeyboardEvent)=>{if(!event.repeat)this.openResearcherProfile()});
     const profileKey=(event:KeyboardEvent)=>{if(this.profileDialog.open&&!event.repeat&&['e','escape'].includes(event.key.toLowerCase())){event.preventDefault();event.stopImmediatePropagation();this.profileDialog.close()}};
     const restoreKeyboard=()=>{if(this.input.keyboard)this.input.keyboard.enabled=true};
@@ -167,15 +170,14 @@ class MenuScene extends Phaser.Scene{
         'Scan: E / X     Pause: P     Menu: arrows + Enter     Scores: H / L'];
     this.add.text(62,603,movementHints,{
       fontFamily:'Arial, sans-serif',fontSize:isTouchLayout()?'18px':'16px',
-      color:'#c8dcf2',lineSpacing:5,wordWrap:{width:640},
+      color:'#c8dcf2',lineSpacing:5,wordWrap:{width:480},
     });
-    // Keep the badge legend to the right of the existing control hints and above music.
-    const badgeLegendY=638;
-    const badgeLegendStyle={fontFamily:'Arial, sans-serif',fontSize:'16px',color:'#c8dcf2'};
-    this.add.image(730,badgeLegendY,'menu-star');
-    this.add.text(748,badgeLegendY,'Level completed',badgeLegendStyle).setOrigin(0,.5);
-    this.add.image(950,badgeLegendY,'menu-secret');
-    this.add.text(968,badgeLegendY,'Secret room solved',badgeLegendStyle).setOrigin(0,.5);
+    // Stack the badge legend below the right-hand level cards, clear of control hints.
+    const badgeLegendStyle={fontFamily:'Arial, sans-serif',fontSize:'15px',color:'#c8dcf2'};
+    this.add.image(558,613,'menu-star');
+    this.add.text(576,613,'Level completed',badgeLegendStyle).setOrigin(0,.5);
+    this.add.image(558,638,'menu-secret');
+    this.add.text(576,638,'Secret room solved',badgeLegendStyle).setOrigin(0,.5);
     this.add.text(795,672,'MUSIC',{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:'#b9efff'}).setOrigin(0,.5);const down=this.add.text(900,672,'−',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:12,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});this.volumeLabel=this.add.text(955,672,'',{fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'900',color:'#fff'}).setOrigin(.5);const up=this.add.text(1010,672,'+',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:11,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});const mute=this.add.text(1090,672,'MUTE',{fontFamily:'Arial, sans-serif',fontSize:'14px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(.5).setInteractive({useHandCursor:true});if(!isTouchLayout())this.add.text(1260,672,'[ / ] / M',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#9fbcdb'}).setOrigin(1,.5);down.on('pointerdown',()=>this.changeVolume(-VOLUME_STEP));up.on('pointerdown',()=>this.changeVolume(VOLUME_STEP));mute.on('pointerdown',()=>this.setVolume(this.musicVolume>0?0:DEFAULT_MUSIC_VOLUME));this.input.keyboard?.on('keydown-OPEN_BRACKET',()=>this.changeVolume(-VOLUME_STEP));this.input.keyboard?.on('keydown-CLOSED_BRACKET',()=>this.changeVolume(VOLUME_STEP));this.input.keyboard?.on('keydown-M',()=>this.setVolume(this.musicVolume>0?0:DEFAULT_MUSIC_VOLUME));this.updateVolumeLabel();
     this.input.keyboard?.on('keydown-UP',()=>this.selectWorld(this.world-1));this.input.keyboard?.on('keydown-DOWN',()=>this.selectWorld(this.world+1));this.input.keyboard?.on('keydown-LEFT',()=>this.selectLevel(this.selection-1));this.input.keyboard?.on('keydown-RIGHT',()=>this.selectLevel(this.selection+1));this.input.keyboard?.on('keydown-ENTER',()=>this.launch());this.input.keyboard?.on('keydown-SPACE',()=>this.launch());['ONE','TWO','THREE','FOUR'].forEach((key,i)=>this.input.keyboard?.on('keydown-'+key,()=>{if(i<this.levelScenes.length)this.launch(i)}));
   }
@@ -238,15 +240,23 @@ class MenuScene extends Phaser.Scene{
   }
 
   selectWorld(index:number){this.world=Phaser.Math.Wrap(index,0,RESEARCH_WORLDS.length);const w=RESEARCH_WORLDS[this.world];this.worldTabs.forEach((t,i)=>t.setStrokeStyle(i===this.world?5:2,i===this.world?0xffd166:0x5ce1e6));this.levelPanel.removeAll(true);this.levelCards=[];this.levelScenes=w.levels.map(l=>l.scene);w.levels.forEach((l,i)=>{const x=220+(i%2)*325,y=328+Math.floor(i/2)*156;const card=this.add.rectangle(x,y,310,138,w.color,.9).setStrokeStyle(3,0x5ce1e6).setInteractive({useHandCursor:true});this.levelCards.push(card);const label=this.add.text(x-140,y-49,l.code+'  •  '+(i+1),{fontFamily:'Arial, sans-serif',fontSize:'14px',fontStyle:'900',color:'#5ce1e6'});const title=this.add.text(x-140,y-20,l.title,{fontFamily:'Arial, sans-serif',fontSize:'21px',fontStyle:'bold',color:'#fff',wordWrap:{width:280},lineSpacing:-2});const desc=this.add.text(x-140,y+56,`${levelRoutes[l.code].identity} · ${levelRoutes[l.code].sampleGoal} samples`,{fontFamily:'Arial, sans-serif',fontSize:'14px',color:'#d8f8ff',wordWrap:{width:280}}).setOrigin(0,1);this.levelPanel.add([card,label,title,desc]);if(runNumber(l.code)>0)this.levelPanel.add(this.add.image(x+102,y-48,'menu-star'));if(secretBadgeEarned(l.code))this.levelPanel.add(this.add.image(x+130,y-48,'menu-secret'));card.on('pointerover',()=>this.selectLevel(i));card.on('pointerdown',()=>this.launch(i))});this.selectLevel(0)}
+  tapAvatar(index:number,pointer:Phaser.Input.Pointer){
+    if(openMenuDialog()||journal.open){this.avatarDoubleTap.reset();return}
+    this.selectAvatar(index);
+    if(this.avatarDoubleTap.tap(index,performance.now(),pointer.wasTouch))this.openResearcherProfile();
+  }
   selectAvatar(index:number,initializing=false){
     if(!initializing&&(openMenuDialog()||journal.open))return;
-    this.avatar=Phaser.Math.Wrap(index,0,AVATARS.length);
+    const next=Phaser.Math.Wrap(index,0,AVATARS.length);
+    if(next!==this.avatar)this.avatarDoubleTap.reset();
+    this.avatar=next;
     const key=AVATARS[this.avatar].key, available=avatarUnlocked(key,localStorage);
     if(available)localStorage.setItem(AVATAR_KEY,key);
     this.avatarCards.forEach((c,i)=>{const unlocked=avatarUnlocked(AVATARS[i].key,localStorage);c.setStrokeStyle(i===this.avatar?4:2,i===this.avatar?0xffd166:0x5ce1e6);this.avatarSprites[i].setAlpha(unlocked?1:.5);this.avatarLocks[i].setVisible(!unlocked)});
     this.avatarLabel?.setText(available?`${AVATARS[this.avatar].name} selected`:`Locked · complete ${AVATAR_ABILITIES[key].unlock.join(' + ')}`);
   }
   openResearcherProfile(){
+    this.avatarDoubleTap.reset();
     if(openMenuDialog()||journal.open)return;
     const avatar=AVATARS[this.avatar], a=AVATAR_ABILITIES[avatar.key], unlocked=avatarUnlocked(avatar.key,localStorage);
     document.querySelector('#researcher-name')!.textContent=avatar.name;
