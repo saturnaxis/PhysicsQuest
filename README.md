@@ -55,7 +55,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 | Physics Education | **PER-1 · Motion Laboratory** | Compare motion regimes using a live position–time graph. |
 | Physics Education | **PER-2 · Learning Through Discovery** | Complete three predict–observe–explain stations. A station opens once you land. Choose an answer by tapping it, pressing 1/2, or selecting with left/right and confirming with Enter or gamepad A. A correct explanation earns 500 points before bonuses. |
 
-Discoveries appear briefly below the upper-left HUD while you play. The Discovery Journal on the main menu saves the full science explanations and arcade simplifications on your device. The alpha, beta, gamma, infrared, and X-ray hazards use stylized colors, distances, and timing. The neutron-star cards distinguish established findings from proposed interior models.
+Discoveries appear briefly below the upper-left HUD while you play. The Discovery Journal on the main menu saves the full science explanations and arcade simplifications on your device. Hidden scanable Easter eggs now add a few playful entries as well, one in each main expedition. The alpha, beta, gamma, infrared, and X-ray hazards use stylized colors, distances, and timing. The neutron-star cards distinguish established findings from proposed interior models.
 
 | Area | Power-ups |
 | --- | --- |

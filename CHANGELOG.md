@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.08
+
+- Add one scan-revealed Easter egg to each main expedition, with a matching Discovery Journal entry. The set includes a drifting Voyager probe, a tiny alien observer, an Italian pasta plate, a miniature lighthouse, a lion-shaped molecular arrangement, a thin-film test bench, a spherical cow with a lion mane, and a chalkboard that flips from Newton’s gravity law to Einstein’s field equation while the scanner is active.
+- Easter eggs are decorative only: they do not change routes, collisions, sample goals, hazards, or secret-room progression. They respect the existing scanner timing and remain available in both Classic and Enhanced graphics modes.
+
 ## 0.7.07
 
 - Replace Enhanced avatar art with locally bundled, shaded cartoon sprites for Lion Cub, Lion Scientist, Einstein and Marie Curie. Preserve Classic artwork, the 44 × 58 frame dimensions, body size, animation keys, abilities and all puzzle behavior. Idle and four running poses are individually illustrated; airborne and hurt poses are derived from those poses. All 36 frames load before the menu, with complete per-avatar Classic fallback if a texture is missing. Use the same artwork in the menu, researcher profile and all playable scenes.
