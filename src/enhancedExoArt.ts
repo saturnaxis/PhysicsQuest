@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, WORLD_WIDTH } from './gameData';
-import { EXO_BACKGROUND_ASSETS, TRANSIT_BACKGROUND_ASSETS } from './graphicsMode';
+import { EXO_BACKGROUND_ASSETS, TRANSIT_BACKGROUND_ASSETS, TRANSIT_LAYER_DEPTH } from './graphicsMode';
 
 export function preloadExoArt(scene: Phaser.Scene) {
   for (const [key, file] of EXO_BACKGROUND_ASSETS) scene.load.image(key, `${import.meta.env.BASE_URL}assets/enhanced/exo1/${file}`);
@@ -38,16 +38,16 @@ export function drawEnhancedExoBackground(scene: Phaser.Scene) {
 // world coordinate so the visual dip never drifts away from the lower route.
 export function drawEnhancedTransitBackground(scene: Phaser.Scene) {
   for (const [key] of TRANSIT_BACKGROUND_ASSETS) scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
-  scene.add.image(0, 0, 'transit-hd-sky').setOrigin(0).setScrollFactor(.12, 0).setDepth(-12);
+  scene.add.image(0, 0, 'transit-hd-sky').setOrigin(0).setScrollFactor(.12, 0).setDepth(TRANSIT_LAYER_DEPTH.sky);
   const factor = .35;
   const span = GAME_WIDTH + (WORLD_WIDTH - GAME_WIDTH) * factor;
   for (let x = 0; x < span; x += 2048) {
-    scene.add.image(x, 0, 'transit-hd-near-stars').setOrigin(0).setScrollFactor(factor, 0).setDepth(-11);
+    scene.add.image(x, 0, 'transit-hd-near-stars').setOrigin(0).setScrollFactor(factor, 0).setDepth(TRANSIT_LAYER_DEPTH.nearStars);
   }
 }
 
 export function drawEnhancedTransitMarker(scene: Phaser.Scene, x: number) {
   // Reuse the same photosphere and planet on all three observations.
-  scene.add.image(x, 330, 'transit-hd-host-star').setScrollFactor(1).setDepth(.5);
-  scene.add.image(x - 85, 260, 'transit-hd-planet').setScrollFactor(1).setDepth(.7);
+  scene.add.image(x, 330, 'transit-hd-host-star').setScrollFactor(1).setDepth(TRANSIT_LAYER_DEPTH.hostStar);
+  scene.add.image(x - 85, 260, 'transit-hd-planet').setScrollFactor(1).setDepth(TRANSIT_LAYER_DEPTH.planet);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXO_BACKGROUND_ASSETS, TRANSIT_BACKGROUND_ASSETS, GRAPHICS_MODE_KEY, readGraphicsMode, toggleGraphicsMode, useEnhancedBackground } from './graphicsMode';
+import { EXO_BACKGROUND_ASSETS, TRANSIT_BACKGROUND_ASSETS, TRANSIT_LAYER_DEPTH, GRAPHICS_MODE_KEY, readGraphicsMode, toggleGraphicsMode, useEnhancedBackground } from './graphicsMode';
 import { resetProgress } from './progressReset';
 
 describe('enhanced astronomy graphics', () => {
@@ -31,6 +31,10 @@ describe('enhanced astronomy graphics', () => {
     expect(useEnhancedBackground('EXO-1', 'enhanced', key => exo1Keys.has(key))).toBe(true);
     expect(useEnhancedBackground('EXO-2', 'enhanced', key => exo1Keys.has(key))).toBe(false);
     expect(useEnhancedBackground('EXO-1', 'enhanced', key => exo2Keys.has(key))).toBe(false);
+  });
+  it('keeps enhanced transit scenery behind all default-depth gameplay objects', () => {
+    const { sky, nearStars, hostStar, planet } = TRANSIT_LAYER_DEPTH;
+    expect(sky < nearStars && nearStars < hostStar && hostStar < planet && planet < 0).toBe(true);
   });
   it('preserves graphics preferences through a progress reset', () => {
     const data = new Map([[GRAPHICS_MODE_KEY, 'enhanced'], ['physicsQuestRun:EXO-1', '2']]);

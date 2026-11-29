@@ -47,11 +47,11 @@ s=768; yy,xx=np.mgrid[0:s,0:s].astype(np.float32); r=np.hypot(xx-s/2, yy-s/2); R
 mu=np.sqrt(np.maximum(0,1-(r/R)**2)); limb=.42+.58*mu
 coarse=noise(s,s,84,5); fine=noise(s,s,13,4); granular=noise(s,s,5,3)
 texture=np.clip(.68+.45*(coarse-.45)+.40*(fine-.45)+.38*(granular-.45),.35,1)
-colors=np.array([198,115,47]); rgb=limb[...,None]*texture[...,None]*colors
+colors=np.array([232,78,76]); rgb=limb[...,None]*texture[...,None]*colors
 # faint stellar surface texture, intentionally less luminous than pickups
-rgb += np.array([10,4,1]); alpha=np.clip(R-r+.5,0,1)*255*.75
+rgb += np.array([12,4,7]); alpha=np.clip(R-r+.5,0,1)*255*.75
 halo=np.exp(-np.maximum(r-R,0)/13)*.23*(r>R)
-alpha=np.maximum(alpha,halo*255); rgb=np.where((r<=R)[...,None],rgb,np.array([155,68,26]))
+alpha=np.maximum(alpha,halo*255); rgb=np.where((r<=R)[...,None],rgb,np.array([201,43,71]))
 save('host-star.webp',np.dstack((rgb,alpha)),'RGBA')
 
 # A mostly dark occulting disk. Thin rim only; never confused with a collectible.

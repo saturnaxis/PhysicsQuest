@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.02
+
+- Fix EXO-2 Enhanced render ordering: keep the host star and occulting planet behind platforms, samples, hazards and other default-depth gameplay objects. Preserve world positions, Classic mode and transit mechanics.
+- Bundle the revised red M-dwarf host texture and matching development renderer. Add a render-depth ordering regression test.
+
 ## 0.7.01
 
 - Extend Enhanced graphics to EXO-2 (Transit Light Curve): a quiet deep-space sky, near-star parallax, textured limb-darkened host star and dark occulting planet repeated at the three original transit locations. Preserve the original route trace, labels, platforms, evidence triggers and all secret rooms.

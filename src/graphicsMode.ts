@@ -16,6 +16,10 @@ export const TRANSIT_BACKGROUND_ASSETS = [
   ['transit-hd-planet', 'occulting-planet.webp'],
 ] as const;
 
+// Arcade platforms, pickups, and ordinary actors use depth 0. Keep all
+// enhanced transit scenery strictly behind that plane, in back-to-front order.
+export const TRANSIT_LAYER_DEPTH = { sky: -12, nearStars: -11, hostStar: -10, planet: -9 } as const;
+
 export function readGraphicsMode(storage: Pick<Storage, 'getItem'>): GraphicsMode {
   try { return storage.getItem(GRAPHICS_MODE_KEY) === 'enhanced' ? 'enhanced' : 'classic'; }
   catch { return 'classic'; }
