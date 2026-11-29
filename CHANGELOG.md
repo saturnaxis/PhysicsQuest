@@ -6,6 +6,13 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.33
+
+- Unified runtime 2× pixel art for collectibles, power-up badges, checkpoint flags, pulsars and research-station/solar-cell exits; original texture dimensions and gameplay bounds retained.
+- Added cached, two-layer main-level parallax for the core, molecular and physics-education environments, menu star drift, selected-avatar walk animation and persistent level/secret completion badges.
+- Added reduced-motion-aware dust, collection sparks and stomp impact feedback, beveled HTML overlays and offline retro display typography.
+- Removed unreachable secret-room field-note/quiz scaffolding without changing puzzle layouts, timing or reward rules. Retained the 0.6.32 duplicate-function build correction.
+
 ## 0.6.32
 
 - Graph Track: wide motion-sensor laboratory with a six-second walk/hold/walk experiment, live position–time trace, segment checks, retryable start sensor and scan guides.

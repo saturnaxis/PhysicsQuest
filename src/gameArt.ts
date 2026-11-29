@@ -209,6 +209,8 @@ export function makeEnemyArt(g: Graphics, texture: Texture) {
     rect(0x528dca, 19, 12, 8, 8);
     rect(0x83e4f5, 20, 11, 6, 6);
     rect(0xf2fbff, 21, 12, 2, 2);
+    rect(ink, 10, 8, 2, 2);rect(ink, 23, 14, 2, 2);
+    rect(0xfff0ae, 8, 11, 3, 1);rect(0xd9f8ff, 21, 16, 3, 1);
   });
 
   texture('noiseEnemy', 64, 50, () => {
@@ -222,6 +224,8 @@ export function makeEnemyArt(g: Graphics, texture: Texture) {
     rect(0xff8ec7, 15, 13, 3, 6);
     rect(0xff8ec7, 17, 8, 3, 6);
     rect(0xff8ec7, 20, 12, 8, 2);
+    rect(0xffd6ef, 9, 7, 2, 2);rect(0xffd6ef, 18, 8, 2, 2);
+    rect(0x3b254e, 9, 19, 14, 2);
   });
 
   texture('glitchEnemy', 64, 50, () => {
@@ -234,6 +238,8 @@ export function makeEnemyArt(g: Graphics, texture: Texture) {
     rect(0xff738f, 15, 12, 14, 3);
     rect(0x82dfed, 8, 17, 11, 2);
     rect(0xecf6ff, 19, 6, 5, 2);
+    rect(ink, 11, 10, 2, 2);rect(ink, 23, 12, 2, 2);
+    rect(0xffd166, 12, 5, 3, 2);
   });
 
   texture('crustEnemy', 64, 50, () => {
@@ -247,6 +253,8 @@ export function makeEnemyArt(g: Graphics, texture: Texture) {
     rect(0xffca70, 14, 10, 6, 2);
     rect(0xffca70, 18, 11, 2, 5);
     rect(0xffca70, 16, 15, 3, 5);
+    rect(0xfff0b5, 15, 7, 1, 3);rect(0xfff0b5, 17, 11, 2, 1);
+    rect(ink, 9, 12, 2, 2);rect(ink, 22, 12, 2, 2);
   });
 
   texture('vortexEnemy', 64, 50, () => {
@@ -261,5 +269,99 @@ export function makeEnemyArt(g: Graphics, texture: Texture) {
     rect(0x5394cf, 10, 14, 6, 4);
     rect(0xff86ca, 12, 10, 9, 4);
     rect(0xf5edff, 14, 10, 4, 2);
+    rect(0xbcf4ff, 9, 6, 5, 1);rect(0x9bd9f0, 19, 17, 4, 1);
+    rect(ink, 12, 11, 1, 2);rect(ink, 19, 11, 1, 2);
   });
+}
+
+// All dimensions below are in logical (2 physical pixel) art units.
+function px(g: Graphics, color: number, x: number, y: number, w=1, h=1, alpha=1) {
+  g.fillStyle(color,alpha).fillRect(Math.round(x)*2,Math.round(y)*2,w*2,h*2);
+}
+function disk(g: Graphics,color: number,x: number,y: number,rx: number,ry=rx,alpha=1) {
+  for(let dy=-ry;dy<=ry;dy++){
+    const half=Math.floor(rx*Math.sqrt(Math.max(0,1-(dy/ry)**2)));
+    px(g,color,x-half,y+dy,half*2+1,1,alpha);
+  }
+}
+function pixelSegment(g: Graphics,color: number,x1: number,y1: number,x2: number,y2: number,size=1,alpha=1) {
+  const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),1);
+  for(let i=0;i<=n;i++)px(g,color,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,size,size,alpha);
+}
+function ring(g: Graphics,color: number,x: number,y: number,rx: number,ry: number,alpha=1) {
+  for(let i=0;i<96;i++){const a=i*Math.PI/48;px(g,color,x+Math.cos(a)*rx,y+Math.sin(a)*ry,1,1,alpha);}
+}
+function frame(g: Graphics,x: number,y: number,w: number,h: number,base: number,light: number) {
+  px(g,ink,x+1,y,w-2,h);px(g,ink,x,y+1,w,h-2);
+  px(g,base,x+2,y+2,w-4,h-4);px(g,light,x+2,y+2,w-4,1);px(g,light,x+2,y+3,1,h-5);
+  px(g,0x34304e,x+2,y+h-3,w-4,1);px(g,0x34304e,x+w-3,y+3,1,h-5);
+}
+
+export function makeCollectibleArt(g: Graphics,texture: Texture) {
+  const glint=()=>{px(g,0xfff9df,12,1,1,5);px(g,0xfff9df,10,3,5,1);};
+  const token=()=>{
+    disk(g,ink,8,8,8);disk(g,0xb86d42,8,8,7);disk(g,0xffd166,8,7,6);disk(g,0x388cbd,8,7,4);
+    px(g,0x84e4a2,5,5,3,2);px(g,0x56bd8c,9,8,3,2);px(g,0xb6f0ff,7,4,3,1);
+    ring(g,0xffd166,8,9,7,3);px(g,0xfff1ae,3,9,3,1);
+  };
+  const sample=()=>{
+    disk(g,ink,8,8,8);disk(g,0x254264,8,8,7);ring(g,0x7ce9ff,8,8,6,3);ring(g,0x7ce9ff,8,8,3,6);
+    disk(g,0xffebaf,8,8,2);px(g,0xff90b7,2,7,2,2);px(g,0xff90b7,13,8,2,2);px(g,0xe1f9ff,8,2,1,1);
+  };
+  texture('token',34,34,token);texture('token-glint',34,34,()=>{token();glint();});
+  texture('sample',34,34,sample);texture('sample-glint',34,34,()=>{sample();glint();});
+  texture('checkpoint-pole',14,70,()=>{px(g,ink,1,0,5,34);px(g,0x8295b5,2,3,3,30);px(g,0xf5e8c8,2,3,1,30);disk(g,ink,3,2,2);px(g,0xffd166,2,1,3,2);px(g,ink,0,32,7,3);px(g,0x99afc5,1,32,5,2);});
+  texture('checkpoint-banner',34,24,()=>{for(let y=0;y<12;y++){const w=16-Math.max(0,4-Math.abs(y-5));px(g,ink,0,y,w);if(y>0&&y<11)px(g,0xffffff,1,y,w-2);if(y===1)px(g,0xffffff,2,y,10);}});
+  const badge=(key:string,w:number,h:number,base:number,light:number,icon:(x:number,y:number)=>void)=>texture(key,w,h,()=>{frame(g,1,1,w/2-2,h/2-2,base,light);icon(Math.floor(w/4),Math.floor(h/4));});
+  const bolt=(x:number,y:number,c:number)=>{px(g,c,x-1,y-8,4,6);px(g,c,x-4,y-2,8,3);px(g,c,x-2,y+1,4,5);px(g,c,x-3,y+5,2,3);};
+  badge('boost',46,50,0x54408c,0xa99bff,(x,y)=>{px(g,0x8cecef,x-6,y-7,3,6);px(g,0x8cecef,x+4,y-7,3,6);disk(g,ink,x,y+2,6);disk(g,0xffd166,x,y+2,4);px(g,0xfff5c2,x-1,y+1,2,2);});
+  badge('shield',48,52,0x215d91,0x7ce9ff,(x,y)=>{for(let i=0;i<13;i++){const w=i<6?7:Math.max(1,13-i);px(g,ink,x-w,y-7+i,2*w+1);if(w>1)px(g,0x8cecef,x-w+1,y-7+i,2*w-1);}px(g,0xe5fcff,x-4,y-5,2,6);});
+  badge('speed',50,48,0x8b4e44,0xffba75,(x,y)=>{bolt(x-3,y,0xffd166);bolt(x+4,y,0xffec9b);});
+  badge('energy',48,50,0x285848,0x72f5a7,(x,y)=>bolt(x,y,0xffd166));
+  badge('exciton',48,50,0x633b75,0xffaddb,(x,y)=>{disk(g,ink,x-4,y,5);disk(g,ink,x+4,y,5);disk(g,0x7ce9ff,x-4,y,4);disk(g,0xff8bcf,x+4,y,4);px(g,ink,x-6,y,5);px(g,ink,x+2,y,5);px(g,ink,x+4,y-2,1,5);});
+  badge('mobility',48,50,0x20464e,0x72f5a7,(x,y)=>{pixelSegment(g,0x72f5a7,x-7,y+5,x-2,y-2,2);pixelSegment(g,0x72f5a7,x-2,y-2,x+2,y+1,2);pixelSegment(g,0x72f5a7,x+2,y+1,x+6,y-7,2);px(g,0x72f5a7,x+2,y-7,6,2);px(g,0x72f5a7,x+6,y-7,2,6);});
+  badge('spring',48,50,0x533c65,0xdcb4ee,(x,y)=>{for(let i=0;i<4;i++)pixelSegment(g,0xffd166,x+(i%2?6:-6),y-7+i*4,x+(i%2?-6:6),y-3+i*4,2);px(g,0xffd166,x-7,y+8,15,2);});
+  badge('evidence',48,50,0x283d60,0x8eb9ee,(x,y)=>{px(g,0xf6efd8,x-6,y-8,12,16);pixelSegment(g,0x38a98e,x-4,y,x-1,y+3,2);pixelSegment(g,0x38a98e,x-1,y+3,x+4,y-4,2);disk(g,0xffd166,x+5,y+6,3);});
+  badge('motion',48,50,0x34456a,0x7ce9ff,(x,y)=>{for(const o of [-7,0])for(let i=0;i<7;i++)px(g,0x7ce9ff,x+o+i,y-7+i,1,15-i*2);});
+}
+
+export function makeLandmarkArt(g: Graphics,texture: Texture) {
+  texture('pulsar',90,90,()=>{ring(g,0x705f9e,22,22,21,8);ring(g,0x98b8f4,22,22,15,10);disk(g,ink,22,22,13);disk(g,0x485fa5,22,22,11);disk(g,0x80beff,22,21,8);disk(g,0xd7f5ff,22,21,5);px(g,0xffffff,21,17,2,9);px(g,0xffffff,18,20,8,2);px(g,0xffda86,7,22,2,2);px(g,0xffda86,35,22,2,2);});
+  const door=()=>{frame(g,14,24,22,34,0x203650,0x5ce1e6);px(g,ink,18,29,14,27);px(g,0x2b5267,19,30,12,26);px(g,0x82e4e6,24,31,2,20);px(g,0xffd166,20,43,2,2);px(g,0x62798e,4,57,42,2);};
+  texture('goal',100,120,()=>{disk(g,ink,25,25,24,22);disk(g,0x657fa7,25,25,22,20);disk(g,0x9dbbd1,25,23,19,17);ring(g,0x596c91,25,25,15,20);px(g,0xd7e6e5,16,8,9,2);frame(g,2,25,46,34,0x556d8f,0xb3d2d9);px(g,0xffd166,5,29,7,2);px(g,0xffd166,38,29,7,2);door();});
+  texture('goal-solar',100,120,()=>{frame(g,2,4,46,24,0x273f67,0x8bdde8);for(let y=7;y<24;y+=5)for(let x=5;x<44;x+=8){px(g,0x587fb1,x,y,7,4);px(g,0xa2d9ef,x,y,7,1);}px(g,ink,8,27,5,29);px(g,ink,37,27,5,29);px(g,0x8d9aaf,9,28,3,27);px(g,0x8d9aaf,38,28,3,27);door();});
+}
+
+export function makeMenuBadgeArt(g: Graphics,texture: Texture) {
+  texture('menu-star',24,24,()=>{const pattern=['00000100000','00001110000','00001110000','11111111111','01111111110','00111111100','00011111000','00111011100','00110001100','01100000110'];pattern.forEach((row,y)=>[...row].forEach((p,x)=>{if(p==='1')px(g,ink,x,y+1);}));pattern.forEach((row,y)=>[...row].forEach((p,x)=>{if(p==='1'&&row[x-1]==='1'&&row[x+1]==='1'&&pattern[y-1]?.[x]==='1'&&pattern[y+1]?.[x]==='1')px(g,0xffd166,x,y+1);}));});
+  texture('menu-secret',24,24,()=>{disk(g,ink,4,4,4);disk(g,0x5ce1e6,4,4,3);disk(g,ink,4,4,1);px(g,ink,5,5,6,6);px(g,0x5ce1e6,6,6,2,4);px(g,0x5ce1e6,8,8,2,2);});
+}
+
+// Bake reusable, sub-2048px tiles once so mobile play does not redraw thousands of rectangles every frame.
+export function drawMainParallax(scene: Phaser.Scene,kind:'core'|'molecule'|'lab',accent:number,worldWidth:number,screenWidth:number) {
+  const farWidth=kind==='core'?1200:1080;
+  const midWidth=kind==='core'?1160:kind==='molecule'?1136:1044;
+  const farKey=`main-parallax-${kind}-${accent}-far`,midKey=`main-parallax-${kind}-${accent}-mid`;
+  const place=(key:string,width:number,factor:number,depth:number)=>{
+    for(let x=0;x<screenWidth+worldWidth*factor;x+=width)scene.add.image(x,0,key).setOrigin(0,0).setScrollFactor(factor).setDepth(depth);
+  };
+  if(scene.textures.exists(farKey)&&scene.textures.exists(midKey)){
+    place(farKey,farWidth,.15,-2);place(midKey,midWidth,.35,-1);return;
+  }
+  const far=scene.add.graphics();
+  const mid=scene.add.graphics();
+  if(kind==='core'){
+    for(let x=0;x<farWidth/2;x+=4){const h=Math.round(40+25*Math.sin(x*Math.PI/300)+12*Math.sin(x*Math.PI/100));px(far,0x43527f,x,220-h,4,h+140,.48);px(far,0x7d82bd,x,220-h,4,2,.6);}
+    for(let x=60;x<midWidth/2;x+=116){for(let j=0;j<7;j++)ring(mid,accent,x+Math.round(Math.sin(j*.8)*8),145+j*13,25-j*2,6,.29);pixelSegment(mid,0xb6a8eb,x,145,x,229,1,.2);}
+  }else if(kind==='molecule'){
+    for(let y=80;y<300;y+=38)for(let x=-20;x<farWidth/2;x+=54){const xx=x+(Math.floor(y/38)%2)*27;const p=[[xx-12,y],[xx-6,y-10],[xx+6,y-10],[xx+12,y],[xx+6,y+10],[xx-6,y+10],[xx-12,y]];for(let i=1;i<p.length;i++)pixelSegment(far,accent,p[i-1][0],p[i-1][1],p[i][0],p[i][1],1,.15);}
+    for(let x=20;x<midWidth/2;x+=142){for(let i=0;i<5;i++){const a=x+i*22,b=205+(i%2)*15;if(i<4){pixelSegment(mid,accent,a,b,a+22,205+((i+1)%2)*15,2,.30);if(i%2===0)pixelSegment(mid,accent,a,b+4,a+22,209+((i+1)%2)*15,1,.24);}disk(mid,ink,a,b,6,6,.50);disk(mid,accent,a,b,4,4,.34);}}
+  }else{
+    for(let x=0;x<farWidth/2;x+=90){px(far,0x63758f,x+2,88,82,178,.23);px(far,0x8ba6c1,x+5,91,76,75,.14);px(far,0x9eb6c6,x+42,91,2,75,.2);px(far,0x9eb6c6,x+5,126,76,2,.2);}
+    for(let x=40;x<midWidth/2;x+=174){px(mid,ink,x,158,112,63,.6);px(mid,0x506c79,x+2,160,108,59,.45);px(mid,0x233d4d,x+5,163,102,53,.85);pixelSegment(mid,accent,x+13,207,x+40,184,1,.5);pixelSegment(mid,accent,x+40,184,x+64,184,1,.5);pixelSegment(mid,accent,x+64,184,x+94,170,1,.5);px(mid,0x536d7e,x,248,125,5,.6);for(let i=0;i<4;i++){px(mid,0x637f8d,x+10+i*25,233,18,15,.5);px(mid,accent,x+13+i*25,236,12,3,.45);}}
+  }
+  if(!scene.textures.exists(farKey))far.generateTexture(farKey,farWidth,720);
+  if(!scene.textures.exists(midKey))mid.generateTexture(midKey,midWidth,720);
+  far.destroy();mid.destroy();
+  place(farKey,farWidth,.15,-2);place(midKey,midWidth,.35,-1);
 }

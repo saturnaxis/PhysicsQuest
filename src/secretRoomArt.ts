@@ -273,11 +273,6 @@ export function drawSolarConduit(g:Graphics,state:SolarArtState,scanned:boolean,
   }
 }
 
-// Quantized strokes keep the plot and ramp edges on the same 2px grid as the other rooms.
-function pixelLine(g:Graphics,color:number,x1:number,y1:number,x2:number,y2:number,size=4){
-  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))/2));
-  for(let i=0;i<=steps;i++)rect(g,color,x1+(x2-x1)*i/steps-size/2,y1+(y2-y1)*i/steps-size/2,size,size);
-}
 export function drawGraphChalkboard(g:Graphics,targetPoints:readonly GraphPoint[],playerPoints:readonly GraphPoint[],progress:number,lamps:readonly boolean[],scanned:boolean,accent:number){
   panel(g,460,148,900,244,0x3f5965,accent);
   rect(g,0x142b35,476,180,868,198);
@@ -286,7 +281,7 @@ export function drawGraphChalkboard(g:Graphics,targetPoints:readonly GraphPoint[
   for(let i=0;i<=3;i++)rect(g,0x34515c,left,top+(bottom-top)*i/3,right-left,2);
   rect(g,0xb3c8ce,left-2,top,4,bottom-top+2);rect(g,0xb3c8ce,left,bottom,right-left,4);
   const map=(p:GraphPoint)=>[left+(right-left)*Math.max(0,Math.min(1,p.t/6000)),bottom-(bottom-top)*Math.max(0,Math.min(1,(p.x-460)/900))] as const;
-  const trace=(points:readonly GraphPoint[],color:number,size:number)=>{for(let i=1;i<points.length;i++){const a=map(points[i-1]),b=map(points[i]);pixelLine(g,color,a[0],a[1],b[0],b[1],size);}};
+  const trace=(points:readonly GraphPoint[],color:number,size:number)=>{for(let i=1;i<points.length;i++){const a=map(points[i-1]),b=map(points[i]);pixelLine(g,a[0],a[1],b[0],b[1],color,size);}};
   trace(targetPoints,0x78dfe5,4);trace(playerPoints,0xffd17a,4);
   if(playerPoints.length){const x=left+(right-left)*Math.max(0,Math.min(1,progress));rect(g,0xffe0a0,x,top,2,bottom-top,.7);}
   for(let i=0;i<3;i++){
@@ -312,5 +307,5 @@ export function drawRampBay(g:Graphics,x:number,y:number,ramp:FairRamp,cart:Fair
   if(p>=1)rect(g,0x7be4b1,endX+8,endY+4,24,6);
 }
 export function drawFairTestBadges(g:Graphics,rampDiff:boolean,cartDiff:boolean){
-  for(const [x,diff] of [[1057,rampDiff],[1282,cartDiff]] as const){panel(g,x-86,430,172,42,0x263a48,diff?0xe6ad63:0x7be4b1);const c=diff?0xe6ad63:0x7be4b1;rect(g,c,x-72,444,20,4);rect(g,c,x-72,452,20,4);if(diff)pixelLine(g,c,x-72,458,x-52,440,4);}
+  for(const [x,diff] of [[1057,rampDiff],[1282,cartDiff]] as const){panel(g,x-86,430,172,42,0x263a48,diff?0xe6ad63:0x7be4b1);const c=diff?0xe6ad63:0x7be4b1;rect(g,c,x-72,444,20,4);rect(g,c,x-72,452,20,4);if(diff)pixelLine(g,x-72,458,x-52,440,c,4);}
 }

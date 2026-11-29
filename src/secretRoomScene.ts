@@ -7,11 +7,11 @@ import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawP
 import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase, MOLECULE_COLS, MOLECULE_ROWS, CONJUGATED_CHAIN, MOLECULE_WIDTH, MOLECULE_DRAIN, isConjugatedRing, moleculeCanSolve, moleculeDrainReady, moleculeDefectPhase, solarChargeStep, solarCanRelease, type MoleculePhase, type SolarField, GRAPH_DURATION_MS, GRAPH_SEGMENT_MS, GRAPH_START_X, GRAPH_START_TOP, GRAPH_TARGET, graphSegmentStats, evaluateGraphSegments, evaluateFairTest, fairCartProgress, type GraphPoint, type FairRamp, type FairCart } from './secretRoomPuzzles';
 import { PASTA_PIT, PASTA_SHAPES, pastaLayout, pastaOutcome, canStartPasta, canCompletePasta, type PastaShape, type PastaState } from './pastaStack';
 import { touchControls } from './touchControls';
+import { LandingDust, pixelBurst } from './playFeedback';
 
 export const SECRET_ROOM_SCENE = 'secret-room';
 const FLOOR_TOP = 598;
 const HATCH_X = 105;
-const PORTAL_X = 1150;
 const PILOT_WIDTH = 2048;
 const ARCHIVE_FORK = 555;
 const BRIDGE_LEFT = 1152;
@@ -31,14 +31,11 @@ export type SecretRoomLaunch = {
 export class SecretRoomScene extends Phaser.Scene {
   room!: SecretRoomLaunch;
   player!: Phaser.Physics.Arcade.Sprite;
-  clue!: Phaser.Physics.Arcade.Image;
   task!: Phaser.GameObjects.Text;
   status!: Phaser.GameObjects.Text;
   portal!: Phaser.GameObjects.Container;
-  apparatus!: Phaser.GameObjects.Graphics;
   pads: Array<{ top: Phaser.GameObjects.Rectangle; plaque: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sensor: Phaser.GameObjects.Zone; surface: number; symbol: Phaser.GameObjects.Graphics }> = [];
-  stage = 0;
-  hasClue = false;
+  private landingDust = new LandingDust();
   solved = false;
   leaving = false;
   private jumped = false;
@@ -116,7 +113,6 @@ export class SecretRoomScene extends Phaser.Scene {
   private get solarBay() { return this.room.level === 'CM-2'; }
   private get graphTrack() { return this.room.level === 'PER-1'; }
   private get fairTest() { return this.room.level === 'PER-2'; }
-  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex || this.workshop || this.solarBay || this.graphTrack || this.fairTest; }
   paused = false;
   private jump = new JumpControl();
   private jumpPressed = false;
@@ -136,7 +132,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.solarArt=undefined;this.solarLabels=[];this.solar={phase:room.completed?'docked':'idle',field:room.completed?-1:1,holeX:room.completed?490:944,electronX:room.completed?1430:976,trapCleared:room.completed};this.solarFeedback='';
     this.graphArt=undefined;this.graphLabels=[];this.graphRecording=false;this.graphElapsed=room.completed?GRAPH_DURATION_MS:0;this.graphSamples=[];this.graphTrace=room.completed?GRAPH_TARGET.map(p=>({...p})):[];this.graphLamps=[room.completed,room.completed,room.completed];this.graphLastDraw=0;this.graphOnStart=false;this.graphFeedback='';
     this.fairArt=undefined;this.fairLabels=[];this.fairRamp='steep';this.fairCart=room.completed?'light':'heavy';this.fairRunning=false;this.fairElapsed=room.completed?900:0;this.fairLastDraw=0;this.fairFeedback='';
-    this.stage = 0;
+    this.landingDust.reset();
     this.bridgeBuilding=false;
     this.pastaState=room.completed?'completed':'idle';
     this.pastaPieces=[];this.pastaTimers=[];this.pastaFeedback='';this.pastaScanLabels=[];
@@ -151,7 +147,6 @@ export class SecretRoomScene extends Phaser.Scene {
     this.drips=undefined;
     this.time.paused=false;
     this.bridgeReady=room.completed;
-    this.hasClue = room.completed || this.relay || this.vortex || this.workshop || this.solarBay || this.graphTrack || this.fairTest;
     this.solved = room.completed;
     this.leaving = false;
     this.paused = false;
@@ -165,7 +160,7 @@ export class SecretRoomScene extends Phaser.Scene {
 
     const puzzle = roomPuzzles[room.level];
     this.cameras.main.setBackgroundColor('#080f21');
-    const width=this.pilot?PILOT_WIDTH:GAME_WIDTH;
+    const width=PILOT_WIDTH;
     this.physics.world.setBounds(0,0,width,GAME_HEIGHT);
     this.cameras.main.setBounds(0,0,width,GAME_HEIGHT);
     drawRoomParallax(this,room.level,room.accent,width);
@@ -191,7 +186,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.player = this.physics.add.sprite(105, 552, room.avatar).setCollideWorldBounds(true).setDepth(10);
     this.player.body?.setSize(30, 54).setOffset(7, 3);
     this.player.setDragX(1500).setMaxVelocity(PLAYER_SPEED, 900);
-    if(this.pilot)this.cameras.main.startFollow(this.player,true,.11,1,-190,0);
+    this.cameras.main.startFollow(this.player,true,.11,1,-190,0);
     if(this.archive){
       this.drawArchiveDisplays();
       // The lower corridor ends against a solid wall; the ceiling over its
@@ -227,28 +222,6 @@ export class SecretRoomScene extends Phaser.Scene {
     if(this.graphTrack)this.createGraphTrack();
     if(this.fairTest)this.createFairTest();
 
-    if(!this.relay&&!this.vortex&&!this.workshop&&!this.solarBay&&!this.graphTrack&&!this.fairTest){
-    const [deskX,deskTop]=puzzle.climb[puzzle.climb.length-1];
-    const deskY=deskTop-44;
-    const paper=this.add.graphics({x:deskX,y:deskY});
-    paper.fillStyle(0x101831).fillRect(-21,-24,42,46);
-    paper.lineStyle(2,room.accent).strokeRect(-21,-24,42,46);
-    paper.fillStyle(0xffdf97).fillRect(-15, -20, 30, 37);
-    paper.fillStyle(0x524461).fillRect(-9, -12, 18, 3).fillRect(-9, -5, 18, 3).fillRect(-9, 2, 10, 3);
-    this.clue = this.physics.add.image(deskX, deskY, room.avatar).setAlpha(0);
-    this.clue.setImmovable(true);
-    const clueBody=this.clue.body as Phaser.Physics.Arcade.Body;
-    clueBody.setAllowGravity(false).setSize(32,38);
-    if (this.hasClue||this.pilot) { paper.setVisible(false); this.clue.disableBody(true, true); }
-    this.physics.add.overlap(this.player, this.clue, () => {
-      if (this.hasClue) return;
-      this.hasClue = true;
-      this.clue.disableBody(true, true);
-      paper.setVisible(false);
-      this.refresh();
-    });
-
-    }
     this.pads=(this.archive||this.relay||this.workshop||this.graphTrack?[]:puzzle.switches).map(([x,surface],index)=>{
       // Solid ledges below each sensor give the player a stable spot to jump again.
       const stand=this.add.image(x,surface+22,`ledge-${biome}`).setDisplaySize(140,22);
@@ -269,11 +242,10 @@ export class SecretRoomScene extends Phaser.Scene {
     this.add.image(HATCH_X,FLOOR_TOP,textures.hatch).setOrigin(.5,1).setDepth(1);
     const touch=document.documentElement.classList.contains('touch-layout');
     this.text(HATCH_X,485,touch?'Hatch':'Hatch · E / X', '#d7e9fa', 17).setStroke('#1c1731',4);
-    this.apparatus=this.add.graphics({x:1001,y:318});
     this.portalFrames=textures.open;
     this.portalLocked=textures.locked;
     this.portalSprite=this.add.image(0,0,textures.locked).setOrigin(.5,1);
-    this.portal = this.add.container(this.pilot?PILOT_PORTAL:PORTAL_X, this.vortex?VORTEX_BALCONY_TOP:FLOOR_TOP, [this.portalSprite, this.text(0, -145, 'Sky portal', '#fff1cd', 20).setStroke('#1c1731',4)]).setDepth(2);
+    this.portal = this.add.container(PILOT_PORTAL, this.vortex?VORTEX_BALCONY_TOP:FLOOR_TOP, [this.portalSprite, this.text(0, -145, 'Sky portal', '#fff1cd', 20).setStroke('#1c1731',4)]).setDepth(2);
     this.refresh();
 
     this.cursor = this.input.keyboard!.createCursorKeys();
@@ -291,7 +263,7 @@ export class SecretRoomScene extends Phaser.Scene {
     layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     this.events.once('shutdown',()=>{layoutObserver.disconnect();this.clearPastaExperiment();});
     touchControls.attach(() => this.togglePause(), () => this.exit(false), 'Return to level');
-    touchControls.setAction(this.pilot?'Scan':'Leave',this.pilot?'Scan':'Leave secret room');
+    touchControls.setAction('Scan','Scan');
     this.input.keyboard!.on('keydown-F',()=>void toggleFullscreen());
   }
 
@@ -681,7 +653,7 @@ export class SecretRoomScene extends Phaser.Scene {
   }
 
   private scan() {
-    if(!this.pilot||this.warping)return;
+    if(this.warping)return;
     if(this.cavern&&(this.bridgeReady||this.bridgeBuilding))return;
     const x=this.player.x;
     if(this.cavern&&(x<560||x>BRIDGE_RIGHT+100)){
@@ -777,7 +749,6 @@ export class SecretRoomScene extends Phaser.Scene {
   private solvePilot() {
     if(this.solved)return;
     this.solved=true;
-    this.stage=roomPuzzles[this.room.level].stages.length;
     this.room.award();
     if(this.gate){
       (this.gate.body as Phaser.Physics.Arcade.StaticBody).enable=false;
@@ -819,16 +790,10 @@ export class SecretRoomScene extends Phaser.Scene {
 
   private refresh(message?: string) {
     const puzzle = roomPuzzles[this.room.level];
-    const step = puzzle.stages[Math.min(this.stage,puzzle.stages.length-1)];
-    this.task.setText(this.solved ? (this.room.completed?'Portal open':'Portal open  ·  +750 research points')
-      : this.hasClue ? step.task : 'Climb to the glowing field note.');
-    this.status.setText(message ?? (this.solved ? puzzle.complete : this.hasClue ? puzzle.clue : 'Follow the ledges. The note shows which switch to use.'));
+    const step = puzzle.stages[this.solved?puzzle.stages.length-1:0];
     this.portalSprite.setTexture(this.solved?this.portalFrames[0]:this.portalLocked);
-    if(this.pilot){
-      this.task.setText(this.solved?'Sky portal open':this.archive?'Which planet has the smaller radius?':this.bridgeReady?'Cross the bridge you built.':this.bridgeBuilding?'Watch the stacking experiment…':puzzle.stages[0].task);
-      this.status.setText(message??(this.solved?(this.cavern?puzzle.complete:'Follow the hallway to the sky portal.'):this.archive?'Scan to measure both worlds, then choose a route.':
-        this.pastaFeedback||puzzle.clue));
-    }
+    this.task.setText(this.solved?'Sky portal open':this.archive?'Which planet has the smaller radius?':this.bridgeReady?'Cross the bridge you built.':this.bridgeBuilding?'Watch the stacking experiment…':puzzle.stages[0].task);
+    this.status.setText(message??(this.solved?(this.cavern?puzzle.complete:'Follow the hallway to the sky portal.'):this.archive?'Scan to measure both worlds, then choose a route.':this.pastaFeedback||puzzle.clue));
     if(this.relay){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Catch the repeating transit signal. (${Math.min(2,this.relayContacts.size)}/2)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
     if(this.vortex){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.fastSpin?'Ride the four vortices to the balcony.':'Spin up the superfluid model.');this.status.setText(message??(this.solved?puzzle.complete:this.fastSpin?'More vortices! Ride the rising currents and jump right.':puzzle.clue));}
     if(this.workshop){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Cross the conjugated chain. (${this.moleculeLit.size}/5)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
@@ -840,92 +805,27 @@ export class SecretRoomScene extends Phaser.Scene {
       plaque.setVisible(!choicesComplete);
       label.setVisible(!choicesComplete);
       symbol.setVisible(!choicesComplete);
-      if(!choicesComplete)label.setText(this.hasClue||this.cavern?step.pads[i]:'Read the note');
-      const showSymbol=(this.hasClue||this.cavern)&&!choicesComplete;
+      if(!choicesComplete)label.setText(step.pads[i]);
+      const showSymbol=!choicesComplete;
       if(showSymbol)drawSwitchSymbol(symbol,step.pads[i],this.room.accent);
       else symbol.clear();
       label.setX(symbol.x+(showSymbol&&symbol.commandBuffer.length?76:60));
-      top.setFillStyle(this.room.accent,this.solved||!this.hasClue?.35:1);
+      top.setFillStyle(this.room.accent,this.solved||this.cavern?.35:1);
       if(this.solarBay){const visible=!this.solved&&(i===2||this.solar.phase!=='trapped'&&!this.solar.trapCleared);plaque.setVisible(visible);symbol.setVisible(false);label.setText(step.pads[i]).setPosition(symbol.x+60,plaque.y).setVisible(visible);top.setFillStyle(i===2?0xe6af64:0x7bbbc8,visible?1:.35);}
       if(this.fairTest){symbol.setVisible(false);plaque.setY(top.y-48);label.setText(step.pads[i]).setPosition(symbol.x+60,plaque.y).setVisible(!this.solved);top.setFillStyle(i===2?0xe6af64:0x7bbbc8,this.fairRunning||this.solved?.35:1);}
       if(this.vortex){plaque.setVisible(false);symbol.setVisible(false);label.setText('SPIN-UP').setPosition(symbol.x+60,top.y-26).setVisible(!this.solved).setStroke('#1c1731',4);}
     });
-    if(!this.pilot)this.drawApparatus();
-  }
-
-  private drawApparatus() {
-    const g=this.apparatus.clear();
-    const accent=this.room.accent;
-    g.fillStyle(0x13223c).fillRect(-99,-68,198,136);
-    g.lineStyle(3,accent,.65).strokeRect(-99,-68,198,136);
-    const room=this.room.level;
-    const count=roomPuzzles[room].stages.length;
-    for(let i=0;i<count;i++){
-      g.fillStyle(i<this.stage||this.solved?accent:0x344767).fillRect(-20*(count-1)+i*40-6,49,12,8);
-    }
-    if(room==='EXO-1'){
-      [28,13].forEach((radius,i)=>{
-        const x=-44+88*i;
-        g.fillStyle(accent,.85).fillCircle(x,26-radius,radius);
-        g.fillStyle(0xf4e6bd).fillRect(x-19,30,38,3);
-      });
-    }else if(room==='NS-1'){
-      g.fillStyle(0x526988).fillRect(-88,4,43,23).fillRect(45,4,43,23);
-      if(this.stage>=1||this.solved)g.fillStyle(accent).fillRect(-8,2,16,36);
-      if(this.solved)g.fillStyle(0xd9eaff).fillRect(-47,-7,94,11);
-    }else if(room==='CM-1'){
-      g.fillStyle(0x526988).fillRect(-74,-3,11,21).fillRect(63,13,11,21);
-      g.lineStyle(5,accent);
-      if(this.stage>0||this.solved)g.lineBetween(-64,8,-14,8);
-      if(this.stage>1||this.solved)g.lineBetween(-14,8,0,8).lineBetween(0,8,0,23);
-      if(this.solved)g.lineBetween(0,23,65,23);
-    }else if(room==='PER-1'){
-      g.lineStyle(2,0x587494).lineBetween(-70,29,76,29).lineBetween(-70,29,-70,-42);
-      g.lineStyle(5,accent);
-      g.lineBetween(-63,-10,72,-10);
-      if(this.solved)g.fillStyle(0xcff9a2).fillRect(-18,17,30,8);
-    }else if(room==='EXO-2'){
-      g.lineStyle(4,accent).lineBetween(-82,-18,-60,-18).lineBetween(-60,-18,-47,15)
-        .lineBetween(-47,15,-32,15).lineBetween(-32,15,-19,-18).lineBetween(-19,-18,11,-18)
-        .lineBetween(11,-18,24,15).lineBetween(24,15,39,15).lineBetween(39,15,52,-18).lineBetween(52,-18,83,-18);
-    }else if(room==='NS-2'){
-      g.lineStyle(3,accent);
-      for(const x of [-53,-26,26,53])g.strokeCircle(x,-4,9).strokeCircle(x,-4,4);
-    }else if(room==='CM-2'){
-      g.fillStyle(0x7290a6).fillRect(-80,-32,10,62).fillRect(70,-32,10,62);
-      g.fillStyle(accent).fillCircle(this.solved?-52:-18,-12,10).fillCircle(this.solved?52:18,12,10);
-      g.fillStyle(0x13223c).fillRect(this.solved?-58:-24,-13,12,2)
-        .fillRect(this.solved?46:12,11,12,2).fillRect(this.solved?51:17,6,2,12);
-    }else{
-      g.lineStyle(4,accent).lineBetween(-76,-15,-24,22).lineBetween(-24,22,75,22);
-      if(this.stage>0||this.solved)g.lineBetween(-76,-42,-10,22);
-      g.fillStyle(0xe6e8db).fillRect(-8,11,31,9).fillRect(31,11,31,9);
-    }
   }
 
   private stomp(index: number) {
-    if(this.paused||this.solved||this.cavern&&(this.bridgeReady||this.bridgeBuilding)||!this.hasClue&&!this.cavern)return;
+    if(this.paused||this.solved||this.cavern&&(this.bridgeReady||this.bridgeBuilding))return;
     const body=this.player.body as Phaser.Physics.Arcade.Body;
     if (!isStomp(this.jumped,body.velocity.y,body.bottom,this.pads[index].surface)) return;
     this.jumped=false;
-    const puzzle=roomPuzzles[this.room.level];
-    const step=puzzle.stages[this.stage];
     if(this.cavern){this.startPastaExperiment(PASTA_SHAPES[index]);return;}
     if(this.fairTest){this.fairLever(index);return;}
     if(this.solarBay){if(index===2)this.releaseSolarTrap();else this.selectSolarField(index===0?-1:1);return;}
     if(this.vortex){this.fastSpin=!this.fastSpin;this.vortexColumnX=undefined;this.wideArtFrame=-1;this.renderVortexDial();this.renderVortex(this.relayElapsed);this.room.cue(this.fastSpin?740:350);this.refresh(this.fastSpin?'FAST: four vortices. Follow the rising currents.':'SLOW: two vortices. Stomp again to spin up.');return;}
-    if(index!==step.answer){
-      this.status.setText(step.hint);
-      this.pads[index].top.setFillStyle(0xea8f8f);
-      return;
-    }
-    this.stage++;
-    if(this.stage===puzzle.stages.length){
-      this.solved=true;
-      this.room.award();
-    }
-    this.refresh();
-    this.pads[index].top.setFillStyle(0xb9f4a4);
   }
 
   private togglePause() {
@@ -977,7 +877,7 @@ export class SecretRoomScene extends Phaser.Scene {
     const position = this.player.x;
     const atPortal = this.solved && Math.abs(position - this.portal.x) < 27 && this.player.y > this.portal.y - 87 && (!this.vortex||this.player.y < this.portal.y+8);
     const atHatch = Math.abs(position - HATCH_X) < 41 && this.player.y > FLOOR_TOP - 90;
-    touchControls.setAction(atHatch?'Leave':'Scan',atHatch?'Leave secret room':'Scan',atHatch||this.pilot);
+    touchControls.setAction(atHatch?'Leave':'Scan',atHatch?'Leave secret room':'Scan',true);
     if (atPortal || (atHatch && use)) { this.exit(atPortal); return; }
     if(use)this.scan();
     if(this.solved)this.portalSprite.setTexture(this.portalFrames[this.reducedMotion.matches?0:Math.floor(time/360)%2]);
@@ -991,11 +891,12 @@ export class SecretRoomScene extends Phaser.Scene {
     if (direction) this.player.setFlipX(direction < 0);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const grounded = (body.blocked.down || body.touching.down)&&(!(this.relay||this.vortex||this.workshop||this.solarBay)||body.velocity.y>=0);
+    this.landingDust.update(this,body);
     if (grounded) this.jumped = false;
     const held = this.cursor.up.isDown || this.cursor.space.isDown || this.keys.W.isDown || a || touchControls.isHeld('jump');
     const launch = this.jump.step(time, grounded, body.velocity.y, jump, held, false);
     if (launch) {
-      if(launch.launched)this.jumped=grounded||this.jumped;
+      if(launch.launched){pixelBurst(this,body.center.x,body.bottom,'dust');this.jumped=grounded||this.jumped;}
       this.player.setVelocityY(launch.velocity);
     }
     const frame = grounded ? (Math.abs(body.velocity.x)>35?`-run${this.reducedMotion.matches?0:Math.floor(time/95)%4}`:'') : body.velocity.y < 0 ? '-rise' : '-fall';

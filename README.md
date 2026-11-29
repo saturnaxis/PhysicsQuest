@@ -133,3 +133,7 @@ Music defaults to 10% volume and adjusts in five-percentage-point steps. Browser
 - **Fair Test Room:** Trial A is fixed. Stomp RAMP or CART to configure Trial B, then LAUNCH. Make only the ramp steeper; keep the cart light. Scan compares variables. The carts use an ideal ramp model in which equal ramps give equal acceleration independent of mass.
 
 Both rooms use the same 2048px layout, keyboard/controller/touch inputs, reduced-motion support and one-time research reward as the other redesigned rooms.
+
+### Unified visual polish (v0.6.33)
+
+Runtime-generated pixel art now extends to collectibles, power-ups, checkpoint markers and exit landmarks. The core, molecular and education stages have layered parallax. The menu shows gold stars for completed expeditions and cyan keys for secret rooms solved from this release onward (older secret completions were not stored separately). Secret-room awards remain once per run; badges persist across runs. Dust, sparks and stomp impacts are visual only and disabled under reduced-motion preferences. No remote fonts or assets are required.

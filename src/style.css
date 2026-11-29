@@ -326,3 +326,26 @@
 }
 .carrier-comparison p:empty, #card-visual:empty { display: none; }
 
+
+
+/* Offline 16-bit window system. Keep the original layout and safe-area rules. */
+:root { --retro-display: ui-monospace, "Courier New", monospace; --window-ink: #1c1731; }
+.card-panel, #discovery-toast, .menu-dialog, #discovery-journal {
+  border: 2px solid #5ce1e6;
+  border-radius: 0;
+  background: #121b32;
+  box-shadow: 0 -4px 0 -2px var(--window-ink), 0 4px 0 -2px var(--window-ink),
+    -4px 0 0 -2px var(--window-ink), 4px 0 0 -2px var(--window-ink),
+    0 0 0 4px var(--window-ink), 0 6px 0 2px #080f21,
+    inset 2px 2px 0 #9de9ed, inset -2px -2px 0 #3a4565;
+}
+#discovery-toast { border-color: #ffd166; box-shadow: 0 0 0 2px var(--window-ink), 0 4px 0 2px #080f21, inset 2px 2px 0 #ffe4a1, inset -2px -2px 0 #3a4565; }
+#card-title, .menu-dialog h2, #discovery-journal h2, #discovery-toast strong {
+  font-family: var(--retro-display); text-transform: uppercase; letter-spacing: -.025em;
+  font-weight: 800; text-shadow: 2px 2px 0 var(--window-ink);
+}
+#card-buttons button, .menu-dialog button, #discovery-journal button, #check-update {
+  min-height: 48px; border-radius: 0; box-shadow: inset 2px 2px 0 #ffffff45, inset -2px -2px 0 #1c173155;
+}
+/* Long-form reading stays in the system sans-serif. */
+#card-body, #card-note, .menu-dialog p, #discovery-journal p, #discovery-toast p { font-family: system-ui, sans-serif; }
