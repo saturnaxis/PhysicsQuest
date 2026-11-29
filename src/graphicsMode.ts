@@ -9,6 +9,13 @@ export const EXO_BACKGROUND_ASSETS = [
   ['exo-hd-gas-giant', 'gas-giant.webp'],
 ] as const;
 
+export const TRANSIT_BACKGROUND_ASSETS = [
+  ['transit-hd-sky', 'sky.webp'],
+  ['transit-hd-near-stars', 'near-stars.webp'],
+  ['transit-hd-host-star', 'host-star.webp'],
+  ['transit-hd-planet', 'occulting-planet.webp'],
+] as const;
+
 export function readGraphicsMode(storage: Pick<Storage, 'getItem'>): GraphicsMode {
   try { return storage.getItem(GRAPHICS_MODE_KEY) === 'enhanced' ? 'enhanced' : 'classic'; }
   catch { return 'classic'; }
@@ -18,7 +25,8 @@ export function toggleGraphicsMode(mode: GraphicsMode): GraphicsMode {
   return mode === 'classic' ? 'enhanced' : 'classic';
 }
 
-// Only EXO-1 is eligible during the pilot. Missing art must not block gameplay.
+// Each expedition falls back independently if its enhanced art is unavailable.
 export function useEnhancedBackground(level: string, mode: GraphicsMode, textureExists: (key: string) => boolean): boolean {
-  return level === 'EXO-1' && mode === 'enhanced' && EXO_BACKGROUND_ASSETS.every(([key]) => textureExists(key));
+  const assets = level === 'EXO-1' ? EXO_BACKGROUND_ASSETS : level === 'EXO-2' ? TRANSIT_BACKGROUND_ASSETS : undefined;
+  return mode === 'enhanced' && assets !== undefined && assets.every(([key]) => textureExists(key));
 }

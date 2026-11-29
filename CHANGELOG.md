@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.01
+
+- Extend Enhanced graphics to EXO-2 (Transit Light Curve): a quiet deep-space sky, near-star parallax, textured limb-darkened host star and dark occulting planet repeated at the three original transit locations. Preserve the original route trace, labels, platforms, evidence triggers and all secret rooms.
+- Bundle four additional offline WebP textures and a reproducible development-only renderer. Keep independent Classic fallback for both EXO levels and extend graphics-mode regression tests.
+
 ## 0.7.00
 
 - Begin enhanced graphics milestone with an EXO-1-only pilot: original pre-rendered nebula, binary stars, textured planets and distant asteroids on three parallax layers. Classic art, gameplay geometry and all secret rooms are unchanged.
