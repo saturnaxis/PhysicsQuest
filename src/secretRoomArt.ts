@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { GAME_WIDTH } from './gameData';
+import type { MoleculePhase, SolarField, SolarPhase } from './secretRoomPuzzles';
 
 type Graphics = Phaser.GameObjects.Graphics;
 const ink = 0x1c1731;
@@ -39,6 +40,12 @@ export function drawRoomParallax(scene: Phaser.Scene,level:string,accent:number,
       const rock=scene.add.graphics().setDepth(depth).setScrollFactor(factor);
       for(let x=0;x<width;x+=24){const top=base+px(Math.sin(x/90)*56+Math.sin(x/31)*26);rect(rock,color,x,top,24,720-top);rect(rock,ink,x,top,24,4,.5);}
     }
+  }else if(level.startsWith('CM')){
+    const lattice=scene.add.graphics().setDepth(-5).setScrollFactor(.25);
+    rect(lattice,0x101d30,0,0,width,720);
+    for(let row=0;row<8;row++)for(let x=32+(row%2)*44;x<width+88;x+=88){
+      hexFrame(lattice,x,120+row*66,80,54,0x304e58,0x182b3a,2);
+    }
   }
 }
 
@@ -70,9 +77,9 @@ export function drawRoomBackdrop(g: Graphics, level: string, accent: number, wid
     for(let x=74;x<width;x+=242){for(let i=0;i<3;i++){const cx=x+i*22, h=42+(x+i*31)%60;for(let y=0;y<h;y+=2){const half=px(Math.min(10,y/2,(h-y)/2+5));rect(g,ink,cx-half,584-h+y,half*2,2);rect(g,mid,cx-half+2,584-h+y,half*2-4,2);rect(g,accent,cx,584-h+y,2,2,.72);}}}
     if(level==='NS-2')for(let x=180;x<width;x+=310){disk(g,x,376,48,ink);disk(g,x,376,40,mid);disk(g,x,376,30,shadow);disk(g,x,376,18,mid);disk(g,x,376,10,shadow);}
   }else{
-    rect(g,shadow,0,0,width,720);
+    rect(g,shadow,0,0,width,720,level.startsWith('CM')?.58:1);
     for(let x=24;x<width;x+=248){
-      panel(g,x,146,224,350,mid,0x688292);rect(g,shadow,x+14,164,196,312);
+      panel(g,x,146,224,350,mid,0x688292);rect(g,shadow,x+14,164,196,312,level.startsWith('CM')?.48:1);
       for(let y=190;y<450;y+=64){rect(g,mid,x+26,y,168,4);rect(g,mid,x+26,y,4,46);
         if(level.startsWith('CM'))for(let i=0;i<5;i++){const dx=x+42+i*28;rect(g,accent,dx,y+16+(i%2)*12,14,8,.55);rect(g,mid,dx+14,y+20,14,4);}
         else for(let i=0;i<7;i++)rect(g,accent,x+38+i*20,y+32-(level==='PER-1'?Math.min(i,6-i)*8:i*4),20,4,.55);
@@ -203,4 +210,59 @@ export function drawVortexColumn(g:Graphics,x:number,top:number,floor:number,ela
 export function drawVortexBalcony(g:Graphics,left:number,right:number,top:number){
   panel(g,left,top,right-left,30,0x464260,0xaaa3e3);
   for(let x=left+8;x<right-12;x+=36)rect(g,0x7f759d,x,top+12,20,4);
+}
+
+// Pixel-stepped line, including diagonal molecular bonds (no smooth vector edges).
+function pixelLine(g:Graphics,x1:number,y1:number,x2:number,y2:number,color:number,thickness=4,alpha=1){
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))/2));
+  for(let i=0;i<=steps;i++)rect(g,color,x1+(x2-x1)*i/steps-thickness/2,y1+(y2-y1)*i/steps-thickness/2,thickness,thickness,alpha);
+}
+function hexFrame(g:Graphics,x:number,y:number,w:number,h:number,edge:number,inside:number,thickness=6){
+  for(let dy=-h/2;dy<h/2;dy+=2){const half=px(w/2-(w/4)*Math.abs((dy+1)/(h/2)));rect(g,edge,x-half,y+dy,2*half,2);if(dy>=-h/2+thickness&&dy<h/2-thickness)rect(g,inside,x-half+thickness,y+dy,2*(half-thickness),2);}
+}
+export function drawHexRingPlatform(g:Graphics,x:number,top:number,width:number,phase:MoleculePhase,highlight:boolean,offset=0){
+  const broken=phase==='broken',active=phase==='lit'||highlight;
+  const color=broken||phase==='wobble'?0xd783b5:active?0x7be4b1:0x628f95;
+  x+=offset;
+  if(broken){for(let i=-width/2;i<width/2;i+=16)rect(g,color,x+i,top,8,4,.65);return;}
+  hexFrame(g,x,top+24,width,48,ink,0x152b37,8);
+  const points=[[-width/4,top+4],[width/4,top+4],[width/2-5,top+24],[width/4,top+44],[-width/4,top+44],[-width/2+5,top+24],[-width/4,top+4]];
+  for(let i=0;i<6;i++){
+    const [a,b]=points[i], [c,d]=points[i+1];pixelLine(g,x+a,b,x+c,d,color,6);
+    if(i%2===0)pixelLine(g,x+a*.75,top+24+(b-top-24)*.65,x+c*.75,top+24+(d-top-24)*.65,color,2,.85);
+  }
+  rect(g,ink,x-width/2,top,width,8);rect(g,color,x-width/2+4,top,width-8,4);
+  if(active)rect(g,0xd0ffda,x-width/4,top,width/2,2);
+}
+export function drawMoleculeBond(g:Graphics,x1:number,y1:number,x2:number,y2:number,lit:boolean){
+  const color=lit?0xc3ffe0:0x7be4b1;
+  pixelLine(g,x1,y1+15,x2,y2+15,ink,10,.9);
+  pixelLine(g,x1,y1+11,x2,y2+11,color,4,.85);
+  pixelLine(g,x1,y1+19,x2,y2+19,color,4,.85);
+}
+export function drawMoleculeElectrode(g:Graphics,x:number,top:number,active:boolean){
+  panel(g,x-24,top-98,48,98,0x38555c,0x8aadb0);
+  panel(g,x-18,top-88,36,42,0x192c38,active?0x7be4b1:0x7396a0);
+  for(let y=top-36;y<top-4;y+=10)rect(g,active?0x7be4b1:0x527b87,x-14,y,28,4);
+  rect(g,ink,x-32,top-6,64,8);rect(g,active?0x7be4b1:0x8aadb0,x-28,top-6,56,4);
+}
+export type SolarArtState = {phase:SolarPhase;field:SolarField;holeX:number;electronX:number;trapCleared:boolean};
+export function drawSolarConduit(g:Graphics,state:SolarArtState,scanned:boolean,accent:number){
+  const y=248,lit=state.phase==='docked';
+  panel(g,460,y-30,1000,60,0x33536a,lit?0x7be4b1:0x8aafc2);
+  rect(g,0x122637,470,y-20,980,40);rect(g,0x5b8296,472,y-18,976,4,.7);
+  for(let x=530;x<1420;x+=48){rect(g,lit?0x7be4b1:0x416677,x,y+14,26,2);rect(g,0x597e8e,x,y-26,4,8);}
+  for(const [x,color] of [[490,0xe491c1],[1430,0x77dfee]]){
+    panel(g,x-30,y-38,60,76,0x304a60,color);disk(g,x,y,22,ink);disk(g,x,y,18,color);disk(g,x,y,12,0x23364a);
+  }
+  panel(g,920,y-47,80,94,0x435366,accent);rect(g,0x1c1731,932,y-28,56,56);rect(g,0xc389b0,934,y-24,24,48);rect(g,0x6cbcca,962,y-24,24,48);
+  if(!state.trapCleared){hexFrame(g,1220,y,54,58,ink,0xb67942,5);hexFrame(g,1220,y,36,42,0xffce79,0x795337,5);rect(g,0xffe6a6,1216,y-16,8,28);}
+  for(const [x,color,positive] of [[state.holeX,0xf4a8d2,1],[state.electronX,0x83e6f4,0]]){
+    disk(g,x,y,18,ink);disk(g,x,y,15,color);rect(g,0xfff5e1,x-8,y-2,16,4);if(positive)rect(g,0xfff5e1,x-2,y-8,4,16);
+  }
+  if(scanned){
+    const arrow=(x:number,yy:number,dir:number,color:number)=>{pixelLine(g,x-dir*38,yy,x+dir*38,yy,color,4);pixelLine(g,x+dir*38,yy,x+dir*24,yy-10,color,4);pixelLine(g,x+dir*38,yy,x+dir*24,yy+10,color,4);};
+    arrow(790,y-56,state.field,0xf4a8d2);arrow(1130,y-56,-state.field,0x83e6f4);
+    if(!state.trapCleared){for(let yy=y+38;yy<375;yy+=14)rect(g,0xffd180,1218,yy,4,8);}
+  }
 }

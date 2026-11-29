@@ -3,8 +3,8 @@ import { GAME_HEIGHT, GAME_WIDTH, PLAYER_SPEED } from './gameData';
 import { JumpControl } from './jumpControl';
 import { toggleFullscreen } from './fullscreen';
 import { biomeFor } from './gameArt';
-import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawStackingPit, drawGnocchiParticle, drawSpaghettiRod, drawLasagnaSheet, drawPastaScannerOverlay, makeRoomTextures, drawRelayPlatform, drawRelaySpring, drawRelayCadence, drawVortexDial, drawVortexColumn, drawVortexBalcony } from './secretRoomArt';
-import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase } from './secretRoomPuzzles';
+import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawStackingPit, drawGnocchiParticle, drawSpaghettiRod, drawLasagnaSheet, drawPastaScannerOverlay, makeRoomTextures, drawRelayPlatform, drawRelaySpring, drawRelayCadence, drawVortexDial, drawVortexColumn, drawVortexBalcony, drawHexRingPlatform, drawMoleculeBond, drawMoleculeElectrode, drawSolarConduit, type SolarArtState } from './secretRoomArt';
+import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase, MOLECULE_COLS, MOLECULE_ROWS, CONJUGATED_CHAIN, MOLECULE_WIDTH, MOLECULE_DRAIN, isConjugatedRing, moleculeCanSolve, moleculeDrainReady, moleculeDefectPhase, solarChargeStep, solarCanRelease, type MoleculePhase, type SolarField } from './secretRoomPuzzles';
 import { PASTA_PIT, PASTA_SHAPES, pastaLayout, pastaOutcome, canStartPasta, canCompletePasta, type PastaShape, type PastaState } from './pastaStack';
 import { touchControls } from './touchControls';
 
@@ -76,13 +76,27 @@ export class SecretRoomScene extends Phaser.Scene {
   private vortexGate?: Phaser.GameObjects.Rectangle;
   private vortexColumnX?: number;
   private wideArtFrame=-1;
+  private moleculeRings: Array<{col:number;row:0|1;x:number;top:number;block:Phaser.GameObjects.Rectangle;label:Phaser.GameObjects.Text;phase:MoleculePhase;defectAt:number}> = [];
+  private moleculeLit=new Set<number>();
+  private moleculeArt?: Phaser.GameObjects.Graphics;
+  private moleculeLastContact='';
+  private moleculeFromChain=false;
+  private moleculeElapsed=0;
+  private moleculeSpringCooldown=0;
+  private moleculeWave=0;
+  private solarArt?: Phaser.GameObjects.Graphics;
+  private solarLabels: Phaser.GameObjects.Text[]=[];
+  private solar: SolarArtState={phase:'idle',field:1,holeX:944,electronX:976,trapCleared:false};
+  private solarFeedback='';
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   private get archive() { return this.room.level === 'EXO-1'; }
   private get cavern() { return this.room.level === 'NS-1'; }
   private get relay() { return this.room.level === 'EXO-2'; }
   private get vortex() { return this.room.level === 'NS-2'; }
-  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex; }
+  private get workshop() { return this.room.level === 'CM-1'; }
+  private get solarBay() { return this.room.level === 'CM-2'; }
+  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex || this.workshop || this.solarBay; }
   paused = false;
   private jump = new JumpControl();
   private jumpPressed = false;
@@ -98,6 +112,8 @@ export class SecretRoomScene extends Phaser.Scene {
     this.room = room;
     this.relayPlatforms=[];this.relayContacts.clear();this.relayElapsed=0;this.relayArt=undefined;this.relayCadenceLabel=undefined;this.relaySpringCooldown=0;this.relayLastLock=false;
     this.fastSpin=room.completed;this.vortexArt=undefined;this.vortexDial=undefined;this.vortexDialLabel=undefined;this.vortexScanLabel=undefined;this.vortexGate=undefined;this.vortexColumnX=undefined;this.wideArtFrame=-1;
+    this.moleculeRings=[];this.moleculeLit.clear();this.moleculeArt=undefined;this.moleculeLastContact='';this.moleculeFromChain=false;this.moleculeElapsed=0;this.moleculeSpringCooldown=0;this.moleculeWave=0;
+    this.solarArt=undefined;this.solarLabels=[];this.solar={phase:room.completed?'docked':'idle',field:room.completed?-1:1,holeX:room.completed?490:944,electronX:room.completed?1430:976,trapCleared:room.completed};this.solarFeedback='';
     this.stage = 0;
     this.bridgeBuilding=false;
     this.pastaState=room.completed?'completed':'idle';
@@ -113,7 +129,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.drips=undefined;
     this.time.paused=false;
     this.bridgeReady=room.completed;
-    this.hasClue = room.completed || this.relay || this.vortex;
+    this.hasClue = room.completed || this.relay || this.vortex || this.workshop || this.solarBay;
     this.solved = room.completed;
     this.leaving = false;
     this.paused = false;
@@ -148,7 +164,7 @@ export class SecretRoomScene extends Phaser.Scene {
       : this.cavern ? [[268,519,116],[437,437,120]] : puzzle.climb;
     for(const [x,top,width] of ledges){
       const ledge=this.add.image(x,top+12,`ledge-${biome}`).setDisplaySize(width,24);
-      terrain.add(ledge);
+      if(!this.solarBay)terrain.add(ledge);
     }
     this.player = this.physics.add.sprite(105, 552, room.avatar).setCollideWorldBounds(true).setDepth(10);
     this.player.body?.setSize(30, 54).setOffset(7, 3);
@@ -183,8 +199,10 @@ export class SecretRoomScene extends Phaser.Scene {
     this.scanPulse=this.add.graphics().setDepth(9).setVisible(false);
     if(this.relay)this.createRelay();
     if(this.vortex)this.createVortex();
+    if(this.workshop)this.createWorkshop();
+    if(this.solarBay){for(const [x,top,width] of puzzle.climb)this.oneWayPlatform(x,top,width);this.createSolarBay();}
 
-    if(!this.relay&&!this.vortex){
+    if(!this.relay&&!this.vortex&&!this.workshop&&!this.solarBay){
     const [deskX,deskTop]=puzzle.climb[puzzle.climb.length-1];
     const deskY=deskTop-44;
     const paper=this.add.graphics({x:deskX,y:deskY});
@@ -206,7 +224,7 @@ export class SecretRoomScene extends Phaser.Scene {
     });
 
     }
-    this.pads=(this.archive||this.relay?[]:puzzle.switches).map(([x,surface],index)=>{
+    this.pads=(this.archive||this.relay||this.workshop?[]:puzzle.switches).map(([x,surface],index)=>{
       // Solid ledges below each sensor give the player a stable spot to jump again.
       const stand=this.add.image(x,surface+22,`ledge-${biome}`).setDisplaySize(140,22);
       terrain.add(stand);
@@ -395,6 +413,139 @@ export class SecretRoomScene extends Phaser.Scene {
     if(frame!==this.wideArtFrame){this.wideArtFrame=frame;this.renderVortex(this.relayElapsed);}
   }
 
+  private createCMGate(){
+    if(this.solved)return;
+    this.gate=this.addBarrier(1520,0,16,GAME_HEIGHT,false);
+    this.gateArt=this.add.graphics().setDepth(5);
+    this.gateArt.fillStyle(0x1c1731).fillRect(1520,0,16,GAME_HEIGHT).fillStyle(0x7be4b1,.8).fillRect(1524,0,8,GAME_HEIGHT);
+    for(let y=0;y<GAME_HEIGHT;y+=28)this.gateArt.fillStyle(0xd4ffe4).fillRect(1524,y,8,4);
+  }
+
+  private createWorkshop(){
+    this.moleculeArt=this.add.graphics().setDepth(4);
+    const fixed=this.add.graphics().setDepth(3);
+    for(const x of RELAY_SPRINGS){drawRelaySpring(fixed,x,FLOOR_TOP);this.text(x,FLOOR_TOP-52,'BOUNCE','#bff7f0',15).setStroke('#1c1731',4);}
+    this.oneWayPlatform(MOLECULE_DRAIN.x,MOLECULE_DRAIN.top,MOLECULE_DRAIN.width);
+    this.text(420,FLOOR_TOP-112,'SOURCE','#bff7f0',16).setStroke('#1c1731',4);
+    this.text(1485,MOLECULE_DRAIN.top-112,'DRAIN','#bff7f0',16).setStroke('#1c1731',4);
+    for(const [col,x] of MOLECULE_COLS.entries())for(const row of [0,1] as const){
+      const top=MOLECULE_ROWS[row];
+      const block=this.oneWayPlatform(x,top,MOLECULE_WIDTH);
+      const label=this.text(x,top-24,'BREAK','#ffadd8',16).setDepth(7).setStroke('#1c1731',4).setVisible(false);
+      const safe=isConjugatedRing(col,row);
+      if(this.solved&&safe)this.moleculeLit.add(col);
+      this.moleculeRings.push({col,row,x,top,block,label,phase:this.solved&&safe?'lit':'neutral',defectAt:-Infinity});
+    }
+    this.createCMGate();this.renderWorkshop();
+  }
+
+  private renderWorkshop(){
+    const g=this.moleculeArt;if(!g)return;g.clear();
+    const scanned=Boolean(this.scanOverlay?.visible),reduced=this.reducedMotion.matches;
+    drawMoleculeElectrode(g,420,FLOOR_TOP,true);drawMoleculeElectrode(g,1500,MOLECULE_DRAIN.top,this.solved);
+    for(let i=0;i<MOLECULE_COLS.length-1;i++)if(scanned||this.solved||this.moleculeLit.has(i)&&this.moleculeLit.has(i+1)){
+      drawMoleculeBond(g,MOLECULE_COLS[i],MOLECULE_ROWS[CONJUGATED_CHAIN[i]],MOLECULE_COLS[i+1],MOLECULE_ROWS[CONJUGATED_CHAIN[i+1]],this.solved||this.moleculeLit.has(i)&&this.moleculeLit.has(i+1));
+    }
+    for(const r of this.moleculeRings){
+      const safe=isConjugatedRing(r.col,r.row),lit=this.moleculeLit.has(r.col)&&safe;
+      const phase=lit?'lit':r.phase;
+      const offset=phase==='wobble'&&!reduced?(Math.floor(this.moleculeElapsed/55)%2?4:-4):0;
+      drawHexRingPlatform(g,r.x,r.top,MOLECULE_WIDTH,phase,scanned&&safe,offset);
+      r.label.setVisible((scanned&&!safe)||phase==='wobble'||phase==='broken');
+      if(scanned&&!safe&&phase!=='broken')for(let dx=-26;dx<26;dx+=12)g.fillStyle(0xed90c4).fillRect(r.x+dx,r.top+52,8,4);
+    }
+    if(this.moleculeWave>0&&!reduced){const progress=(1-this.moleculeWave/650)*4;const index=Math.min(3,Math.floor(progress)),f=progress-index;const x=MOLECULE_COLS[index]+(MOLECULE_COLS[index+1]-MOLECULE_COLS[index])*f;const y=MOLECULE_ROWS[CONJUGATED_CHAIN[index]]+(MOLECULE_ROWS[CONJUGATED_CHAIN[index+1]]-MOLECULE_ROWS[CONJUGATED_CHAIN[index]])*f+12;const px=Math.round(x/2)*2,py=Math.round(y/2)*2;g.fillStyle(0xb5ffe2,.6).fillRect(px-14,py-8,28,16).fillStyle(0xe1fff0).fillRect(px-6,py-4,12,8);}
+  }
+
+  private updateWorkshop(delta:number){
+    this.moleculeElapsed+=delta;
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    const grounded=(body.blocked.down||body.touching.down)&&body.velocity.y>=0;
+    let redraw=false;
+    const contact=grounded?this.moleculeRings.find(r=>r.phase!=='broken'&&Math.abs(body.bottom-r.top)<=5&&Math.abs(this.player.x-r.x)<=MOLECULE_WIDTH/2+12):undefined;
+    const contactKey=contact?`${contact.col}:${contact.row}`:'';
+    if(!this.solved&&contact&&contactKey!==this.moleculeLastContact){
+      if(isConjugatedRing(contact.col,contact.row)){
+        this.moleculeFromChain=true;
+        if(!this.moleculeLit.has(contact.col)){this.moleculeLit.add(contact.col);this.room.cue(580);this.refresh(`Conjugated bond connected! ${this.moleculeLit.size}/5 rings lit.`);redraw=true;}
+        if(moleculeCanSolve(this.moleculeLit,grounded,contact.col,contact.row))this.finishWorkshop();
+      }else{
+        this.moleculeFromChain=false;
+        if(contact.phase==='neutral'){contact.defectAt=this.moleculeElapsed;contact.phase='wobble';this.room.cue(260);this.refresh('Disordered defect — bond broken!');redraw=true;}
+      }
+    }
+    this.moleculeLastContact=contactKey;
+    for(const r of this.moleculeRings){
+      if(r.defectAt===-Infinity)continue;
+      const phase=moleculeDefectPhase(this.moleculeElapsed-r.defectAt);
+      if(phase!==r.phase){r.phase=phase;(r.block.body as Phaser.Physics.Arcade.StaticBody).enable=phase!=='broken';redraw=true;if(phase==='neutral')r.defectAt=-Infinity;}
+      if(phase==='wobble'&&!this.reducedMotion.matches)redraw=true;
+    }
+    const onDrain=grounded&&Math.abs(body.bottom-MOLECULE_DRAIN.top)<=5&&Math.abs(this.player.x-MOLECULE_DRAIN.x)<=MOLECULE_DRAIN.width/2+12;
+    if(!this.solved&&onDrain&&moleculeDrainReady(this.moleculeLit,grounded,this.moleculeFromChain))this.finishWorkshop();
+    if(grounded&&Math.abs(body.bottom-FLOOR_TOP)<=6){
+      this.moleculeFromChain=false;
+      if(this.moleculeElapsed>=this.moleculeSpringCooldown&&RELAY_SPRINGS.some(x=>Math.abs(this.player.x-x)<=42)){
+        this.moleculeSpringCooldown=this.moleculeElapsed+600;this.player.setVelocityY(-860);this.jump.afterBounce();this.jumped=false;this.room.cue(520);
+      }
+    }
+    if(this.moleculeWave>0){this.moleculeWave=Math.max(0,this.moleculeWave-delta);redraw=true;}
+    if(redraw)this.renderWorkshop();
+  }
+
+  private finishWorkshop(){
+    if(this.solved)return;
+    for(let col=0;col<MOLECULE_COLS.length;col++)this.moleculeLit.add(col);
+    this.moleculeWave=this.reducedMotion.matches?0:650;
+    this.solvePilot();this.renderWorkshop();this.sparkles(1485,MOLECULE_DRAIN.top-30);
+  }
+
+  private createSolarBay(){
+    this.solarArt=this.add.graphics().setDepth(3);
+    this.text(490,190,'h⁺  CONTACT','#f4a8d2',18).setStroke('#1c1731',4);
+    this.text(1430,190,'e⁻  CONTACT','#83e6f4',18).setStroke('#1c1731',4);
+    this.text(960,174,'DONOR–ACCEPTOR','#fff1cd',16).setStroke('#1c1731',4);
+    this.solarLabels=[this.text(790,165,'h⁺ follows E','#f4a8d2',16),this.text(1130,165,'e⁻ opposes E','#83e6f4',16),this.text(1220,306,'CHARGE TRAP — STOMP BELOW','#ffdc98',16)];
+    this.solarLabels.forEach(label=>label.setDepth(7).setStroke('#1c1731',4).setVisible(false));
+    this.createCMGate();this.renderSolarBay();
+  }
+
+  private renderSolarBay(){
+    if(!this.solarArt)return;
+    const scanned=Boolean(this.scanOverlay?.visible);
+    this.solarArt.clear();drawSolarConduit(this.solarArt,this.solar,scanned,this.room.accent);
+    this.solarLabels.forEach((label,i)=>label.setVisible(scanned&&(i!==2||!this.solar.trapCleared)));
+  }
+
+  private moveSolarCharges(holeX:number,electronX:number,duration:number,done:()=>void){
+    if(this.reducedMotion.matches){this.solar.holeX=holeX;this.solar.electronX=electronX;this.renderSolarBay();done();return;}
+    this.tweens.add({targets:this.solar,holeX,electronX,duration,ease:'Sine.easeInOut',onUpdate:()=>this.renderSolarBay(),onComplete:done});
+  }
+
+  private selectSolarField(field:SolarField){
+    if(this.solar.phase!=='idle'&&this.solar.phase!=='mismatch')return;
+    this.solar.field=field;this.solar.phase='moving';
+    if(!this.reducedMotion.matches)this.cameras.main.setFollowOffset(this.player.x-960,0);
+    const outcome=solarChargeStep(field,false);
+    this.solarFeedback='Watch how the opposite charges move.';this.refresh();this.room.cue(460);this.renderSolarBay();
+    if(outcome.state==='mismatch'){
+      this.moveSolarCharges(1430,490,580,()=>{
+        this.sparkles(1430,248);this.sparkles(490,248);this.room.cue(250);
+        this.moveSolarCharges(944,976,420,()=>{this.solar.phase='mismatch';this.cameras.main.setFollowOffset(-190,0);this.solarFeedback='Opposite charges! Point the field LEFT so h⁺ moves left and e⁻ moves right.';this.renderSolarBay();this.refresh();});
+      });
+    }else this.moveSolarCharges(490,1220,650,()=>{
+      this.solar.phase='trapped';this.cameras.main.setFollowOffset(-190,0);this.solarFeedback='Hole collected! Jump up and release the trapped electron.';this.room.cue(680);this.renderSolarBay();this.refresh();
+    });
+  }
+
+  private releaseSolarTrap(){
+    if(!solarCanRelease(this.solar.phase)){
+      if(this.solar.phase!=='moving')this.refresh('Set the electric field first, then release the trapped electron.');return;
+    }
+    this.solar.phase='moving';if(!this.reducedMotion.matches)this.cameras.main.setFollowOffset(this.player.x-960,0);this.solar.trapCleared=true;this.solarFeedback='Trap released! Watch the electron reach its contact.';this.refresh();this.sparkles(1220,248);this.room.cue(740);this.renderSolarBay();
+    this.moveSolarCharges(490,1430,480,()=>{this.solar.phase=solarChargeStep(-1,true).state;this.cameras.main.setFollowOffset(-190,0);this.solarFeedback='';this.renderSolarBay();this.solvePilot();});
+  }
+
   private scan() {
     if(!this.pilot||this.warping)return;
     if(this.cavern&&(this.bridgeReady||this.bridgeBuilding))return;
@@ -410,10 +561,10 @@ export class SecretRoomScene extends Phaser.Scene {
       else if(this.relay){drawRelayCadence(this.scanOverlay,this.relayElapsed,this.reducedMotion.matches);this.relayCadenceLabel?.setVisible(true);}
       else if(this.vortex){this.vortexScanLabel?.setVisible(!this.fastSpin);}
       this.wideArtFrame=-1;
-      if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);
+      if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();
     }
     this.scanTimer?.remove(false);
-    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));this.relayCadenceLabel?.setVisible(false);this.vortexScanLabel?.setVisible(false);this.wideArtFrame=-1;if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);this.refresh();});
+    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));this.relayCadenceLabel?.setVisible(false);this.vortexScanLabel?.setVisible(false);this.wideArtFrame=-1;if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();this.refresh();});
     const pulse=this.scanPulse;
     if(pulse){
       this.tweens.killTweensOf(pulse);this.pulseTimer?.remove(false);
@@ -422,7 +573,7 @@ export class SecretRoomScene extends Phaser.Scene {
       if(this.reducedMotion.matches)this.pulseTimer=this.time.delayedCall(350,()=>pulse.setVisible(false));
       else this.tweens.add({targets:pulse,scale:3,alpha:0,duration:520,onComplete:()=>pulse.setVisible(false)});
     }
-    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':this.relay?'Real transit dips repeat at regular intervals. Noise does not.':this.vortex?'More spin = more quantized vortices. Currents are an arcade model.':'Dense nuclear matter may form clumps, rods, or sheets.');
+    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':this.relay?'Real transit dips repeat at regular intervals. Noise does not.':this.vortex?'More spin = more quantized vortices. Currents are an arcade model.':this.workshop?'Follow the connected green rings. Breaks disrupt charge transport.':this.solarBay?'Positive holes follow the field; negative electrons move opposite it.':'Dense nuclear matter may form clumps, rods, or sheets.');
   }
 
   private clearPastaExperiment() {
@@ -546,6 +697,8 @@ export class SecretRoomScene extends Phaser.Scene {
     }
     if(this.relay){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Catch the repeating transit signal. (${Math.min(2,this.relayContacts.size)}/2)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
     if(this.vortex){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.fastSpin?'Ride the four vortices to the balcony.':'Spin up the superfluid model.');this.status.setText(message??(this.solved?puzzle.complete:this.fastSpin?'More vortices! Ride the rising currents and jump right.':puzzle.clue));}
+    if(this.workshop){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Cross the conjugated chain. (${this.moleculeLit.size}/5)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
+    if(this.solarBay){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.solar.phase==='trapped'?'Release the trapped electron.':this.solar.phase==='moving'?'Observe the charge motion.':'Steer opposite charges to their contacts.');this.status.setText(message??(this.solved?puzzle.complete:this.solarFeedback||puzzle.clue));}
     const choicesComplete=this.solved||this.cavern&&this.bridgeReady;
     this.pads.forEach(({top,plaque,label,symbol},i)=>{
       plaque.setVisible(!choicesComplete);
@@ -557,6 +710,7 @@ export class SecretRoomScene extends Phaser.Scene {
       else symbol.clear();
       label.setX(symbol.x+(showSymbol&&symbol.commandBuffer.length?76:60));
       top.setFillStyle(this.room.accent,this.solved||!this.hasClue?.35:1);
+      if(this.solarBay){const visible=!this.solved&&(i===2||this.solar.phase!=='trapped'&&!this.solar.trapCleared);plaque.setVisible(visible);symbol.setVisible(false);label.setText(step.pads[i]).setPosition(symbol.x+60,plaque.y).setVisible(visible);top.setFillStyle(i===2?0xe6af64:0x7bbbc8,visible?1:.35);}
       if(this.vortex){plaque.setVisible(false);symbol.setVisible(false);label.setText('SPIN-UP').setPosition(symbol.x+60,top.y-26).setVisible(!this.solved).setStroke('#1c1731',4);}
     });
     if(!this.pilot)this.drawApparatus();
@@ -620,6 +774,7 @@ export class SecretRoomScene extends Phaser.Scene {
     const puzzle=roomPuzzles[this.room.level];
     const step=puzzle.stages[this.stage];
     if(this.cavern){this.startPastaExperiment(PASTA_SHAPES[index]);return;}
+    if(this.solarBay){if(index===2)this.releaseSolarTrap();else this.selectSolarField(index===0?-1:1);return;}
     if(this.vortex){this.fastSpin=!this.fastSpin;this.vortexColumnX=undefined;this.wideArtFrame=-1;this.renderVortexDial();this.renderVortex(this.relayElapsed);this.room.cue(this.fastSpin?740:350);this.refresh(this.fastSpin?'FAST: four vortices. Follow the rising currents.':'SLOW: two vortices. Stomp again to spin up.');return;}
     if(index!==step.answer){
       this.status.setText(step.hint);
@@ -677,6 +832,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.updatePilotRoute();
     if(this.relay)this.updateRelay(delta);
     if(this.vortex)this.updateVortexChamber(delta);
+    if(this.workshop)this.updateWorkshop(delta);
     if(this.warping)return;
     const position = this.player.x;
     const atPortal = this.solved && Math.abs(position - this.portal.x) < 27 && this.player.y > this.portal.y - 87 && (!this.vortex||this.player.y < this.portal.y+8);
@@ -694,7 +850,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.player.setAccelerationX(direction * 1350);
     if (direction) this.player.setFlipX(direction < 0);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
-    const grounded = (body.blocked.down || body.touching.down)&&(!(this.relay||this.vortex)||body.velocity.y>=0);
+    const grounded = (body.blocked.down || body.touching.down)&&(!(this.relay||this.vortex||this.workshop||this.solarBay)||body.velocity.y>=0);
     if (grounded) this.jumped = false;
     const held = this.cursor.up.isDown || this.cursor.space.isDown || this.keys.W.isDown || a || touchControls.isHeld('jump');
     const launch = this.jump.step(time, grounded, body.velocity.y, jump, held, false);

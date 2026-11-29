@@ -6,6 +6,12 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.31
+
+- Molecular Workshop: 2048px chain traversal, ten ring platforms, permanent conjugated contacts, timed defect drops, recovery springs, six-second bond scan and gated drain completion.
+- Solar Cell Service Bay: 2048px two-step charge collection experiment, opposing charge motion, retryable field selection, elevated trap-release stomp and illuminated contacts. The trap is an arcade model of charge trapping, not reversal of recombination.
+- Added molecular lattice and apparatus pixel art, reduced-motion variants, and pure geometry/state tests. Existing EXO and NS puzzle definitions and gameplay retained.
+
 ## 0.6.30
 
 - Lost Signal Relay: wide periodic and irregular platform routes, two recovery springs, six-second cadence scan, two distinct transit contacts and signal lock gate.

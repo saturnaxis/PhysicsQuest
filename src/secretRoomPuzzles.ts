@@ -47,19 +47,18 @@ export const roomPuzzles: Readonly<Record<string, RoomPuzzle>> = {
   },
   'CM-1': {
     title: 'Molecular Workshop',
-    climb: [[234,509,142],[414,435,142],[611,365,142]],
-    switches: [[801,497],[1001,551]],
-    clue: 'A charge needs an unbroken path to the contact.',
-    stages: [{task:'Jump onto the link with no break.', pads:['Broken link','Joined link'], answer:1, hint:'Look for one continuous line.'}],
-    complete: 'The charge reached the contact.',
+    climb: [], switches: [],
+    clue: 'Scan for connected bonds. Light three different rings, then reach the drain.',
+    stages: [{task:'Cross the conjugated chain.', pads:[], answer:-1, hint:'Follow the continuous path of alternating bonds.'}],
+    complete: 'Conjugated bonds help charges move through organic semiconductors. Disorder can hinder transport.',
   },
   'CM-2': {
     title: 'Solar Cell Service Bay',
-    climb: [[236,510,128],[410,417,108],[575,417,103]],
-    switches: [[760,473],[960,473]],
-    clue: 'The positive hole h⁺ follows the electric field arrow.',
-    stages: [{task:'Send the hole to the LEFT contact.', pads:['Field right →','Field left ←'], answer:1, hint:'Choose the arrow pointing toward the left contact.'}],
-    complete: 'The hole reached the left contact. The electron moved the other way.',
+    climb: [[1040,490,128],[1220,415,128]],
+    switches: [[780,551],[1140,551],[1220,393]],
+    clue: 'Stomp a field arrow. Positive holes follow the field; electrons move opposite it.',
+    stages: [{task:'Steer opposite charges to their contacts.', pads:['FIELD ←','FIELD →','TRAP RELEASE'], answer:0, hint:'The hole follows the electric field arrow.'}],
+    complete: 'Opposite charges move in opposite directions. Collecting both lets a solar cell deliver current.',
   },
   'PER-1': {
     title: 'Graph Track',
@@ -145,3 +144,32 @@ export function vortexColumns(fastSpin:boolean):ReadonlyArray<VortexColumn> {
 export function vortexCanSolve(fastSpin:boolean,grounded:boolean,x:number,feet:number) {
   return fastSpin&&grounded&&x>=1580&&Math.abs(feet-VORTEX_BALCONY_TOP)<=6;
 }
+
+export const MOLECULE_COLS = [580,780,980,1180,1380] as const;
+export const MOLECULE_ROWS = [368,486] as const;
+export const CONJUGATED_CHAIN = [0,1,0,0,1] as const;
+export const MOLECULE_WIDTH = 128;
+export const MOLECULE_DRAIN = {x:1485,top:430,width:64} as const;
+export const MOLECULE_WOBBLE_MS = 320;
+export const MOLECULE_GHOST_MS = 1100;
+export function isConjugatedRing(col:number,row:0|1):boolean {
+  return CONJUGATED_CHAIN[col]===row;
+}
+export function moleculeCanSolve(lit:ReadonlySet<number>,grounded:boolean,col:number,row:0|1):boolean {
+  return grounded&&lit.size>=3&&col===4&&lit.has(4)&&isConjugatedRing(col,row);
+}
+export function moleculeDrainReady(lit:ReadonlySet<number>,grounded:boolean,fromChain:boolean):boolean {
+  return grounded&&fromChain&&lit.size>=3;
+}
+export type MoleculePhase = 'neutral'|'lit'|'wobble'|'broken';
+export function moleculeDefectPhase(elapsed:number):MoleculePhase {
+  return elapsed<0?'neutral':elapsed<MOLECULE_WOBBLE_MS?'wobble':elapsed<MOLECULE_WOBBLE_MS+MOLECULE_GHOST_MS?'broken':'neutral';
+}
+export type SolarOutcome = 'mismatch'|'trapped'|'docked';
+export type SolarField = -1|1;
+export function solarChargeStep(fieldDir:SolarField,trapCleared:boolean):{holeTarget:'left'|'right';electronTarget:'left'|'right';matched:boolean;state:SolarOutcome} {
+  if(fieldDir===1)return {holeTarget:'right',electronTarget:'left',matched:false,state:'mismatch'};
+  return {holeTarget:'left',electronTarget:'right',matched:trapCleared,state:trapCleared?'docked':'trapped'};
+}
+export type SolarPhase = 'idle'|'moving'|SolarOutcome;
+export function solarCanRelease(phase:SolarPhase):boolean {return phase==='trapped';}

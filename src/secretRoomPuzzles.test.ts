@@ -6,13 +6,13 @@ describe('walk-in room puzzles', () => {
   it('defines valid clues and controls for every expedition, including wide rooms', () => {
     for (const { code } of RESEARCH_WORLDS.flatMap(world => world.levels)) {
       const puzzle = roomPuzzles[code];
-      expect(puzzle.climb).toHaveLength(code==='EXO-2'||code==='NS-2'?0:3);
+      expect(puzzle.climb).toHaveLength(['EXO-2','NS-2','CM-1'].includes(code)?0:code==='CM-2'?2:3);
       expect(puzzle.clue).toBeTruthy();
       expect(puzzle.stages.length).toBeLessThanOrEqual(2);
-      expect(puzzle.switches).toHaveLength(code==='EXO-2'?0:code==='NS-2'?1:code==='NS-1'?3:2);
+      expect(puzzle.switches).toHaveLength(['EXO-2','CM-1'].includes(code)?0:code==='NS-2'?1:['NS-1','CM-2'].includes(code)?3:2);
       for (const stage of puzzle.stages) {
         expect(stage.pads).toHaveLength(puzzle.switches.length);
-        if(code==='EXO-2')expect(stage.answer).toBe(-1);else expect(stage.pads[stage.answer]).toBeTruthy();
+        if(['EXO-2','CM-1'].includes(code))expect(stage.answer).toBe(-1);else expect(stage.pads[stage.answer]).toBeTruthy();
       }
     }
   });
@@ -145,5 +145,58 @@ describe('Vortex Chamber',()=>{
     expect(vortexCanSolve(true,true,1500,248)).toBe(false);
     expect(vortexCanSolve(true,true,1910,598)).toBe(false);
     expect(vortexCanSolve(true,true,1600,248)).toBe(true);
+  });
+});
+
+import { MOLECULE_COLS, MOLECULE_ROWS, CONJUGATED_CHAIN, MOLECULE_DRAIN, MOLECULE_WIDTH, MOLECULE_WOBBLE_MS, MOLECULE_GHOST_MS, isConjugatedRing, moleculeCanSolve, moleculeDrainReady, moleculeDefectPhase, solarChargeStep, solarCanRelease } from './secretRoomPuzzles';
+
+describe('Molecular Workshop',()=>{
+  it('defines exactly one conjugated ring per column with alternating row heights',()=>{
+    expect(MOLECULE_COLS).toEqual([580,780,980,1180,1380]);
+    expect(MOLECULE_ROWS).toEqual([368,486]);
+    expect(CONJUGATED_CHAIN).toEqual([0,1,0,0,1]);
+    for(let col=0;col<5;col++){
+      expect([0,1].filter(row=>isConjugatedRing(col,row as 0|1))).toHaveLength(1);
+      expect(isConjugatedRing(col,CONJUGATED_CHAIN[col])).toBe(true);
+    }
+    expect(isConjugatedRing(-1,0)).toBe(false);
+    expect(isConjugatedRing(5,1)).toBe(false);
+    expect(MOLECULE_WIDTH).toBe(128);
+    expect(MOLECULE_DRAIN.x+MOLECULE_DRAIN.width/2).toBeLessThan(1520);
+  });
+  it('wobbles for 320 ms and disables a defect for the following 1100 ms',()=>{
+    expect(moleculeDefectPhase(-1)).toBe('neutral');
+    expect(moleculeDefectPhase(0)).toBe('wobble');
+    expect(moleculeDefectPhase(MOLECULE_WOBBLE_MS-1)).toBe('wobble');
+    expect(moleculeDefectPhase(MOLECULE_WOBBLE_MS)).toBe('broken');
+    expect(moleculeDefectPhase(MOLECULE_WOBBLE_MS+MOLECULE_GHOST_MS-1)).toBe('broken');
+    expect(moleculeDefectPhase(MOLECULE_WOBBLE_MS+MOLECULE_GHOST_MS)).toBe('neutral');
+  });
+  it('requires three distinct lit rings plus the final safe ring or a drain landing from the chain',()=>{
+    expect(moleculeCanSolve(new Set([0,4]),true,4,1)).toBe(false);
+    expect(moleculeCanSolve(new Set([0,1,4]),true,4,0)).toBe(false);
+    expect(moleculeCanSolve(new Set([0,1,4]),false,4,1)).toBe(false);
+    expect(moleculeCanSolve(new Set([0,1,2]),true,2,0)).toBe(false);
+    expect(moleculeCanSolve(new Set([0,1,2]),true,4,1)).toBe(false);
+    expect(moleculeCanSolve(new Set([0,1,4]),true,4,1)).toBe(true);
+    expect(moleculeDrainReady(new Set([0,1]),true,true)).toBe(false);
+    expect(moleculeDrainReady(new Set([0,1,2]),true,false)).toBe(false);
+    expect(moleculeDrainReady(new Set([0,1,2]),false,true)).toBe(false);
+    expect(moleculeDrainReady(new Set([0,1,2]),true,true)).toBe(true);
+  });
+});
+
+describe('Solar Cell Service Bay',()=>{
+  it('moves opposite charges in opposite directions and rejects the wrong field',()=>{
+    expect(solarChargeStep(1,false)).toEqual({holeTarget:'right',electronTarget:'left',matched:false,state:'mismatch'});
+    expect(solarChargeStep(1,true).state).toBe('mismatch');
+    expect(solarChargeStep(-1,false)).toEqual({holeTarget:'left',electronTarget:'right',matched:false,state:'trapped'});
+    expect(solarChargeStep(-1,true)).toEqual({holeTarget:'left',electronTarget:'right',matched:true,state:'docked'});
+  });
+  it('accepts trap release only after the correct field traps the electron',()=>{
+    for(const phase of ['idle','moving','mismatch','docked'] as const)expect(solarCanRelease(phase)).toBe(false);
+    expect(solarCanRelease('trapped')).toBe(true);
+    expect(roomPuzzles['CM-2'].switches).toEqual([[780,551],[1140,551],[1220,393]]);
+    expect(roomPuzzles['CM-2'].climb).toEqual([[1040,490,128],[1220,415,128]]);
   });
 });
