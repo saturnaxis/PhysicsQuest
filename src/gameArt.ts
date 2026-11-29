@@ -17,10 +17,11 @@ type Joint = readonly [number, number];
 interface Pose { head: number; lean: number; feet: readonly [Joint, Joint]; hands: readonly [Joint, Joint] }
 const poses: Record<string, Pose> = {
   idle: { head: 0, lean: 0, feet: [[7,27],[13,27]], hands: [[4,21],[16,21]] },
-  run0: { head: 1, lean: 1, feet: [[3,27],[17,26]], hands: [[5,20],[17,17]] },
-  run1: { head: 0, lean: 1, feet: [[9,27],[12,24]], hands: [[7,19],[14,21]] },
-  run2: { head: 1, lean: 1, feet: [[17,26],[3,27]], hands: [[9,17],[12,20]] },
-  run3: { head: 0, lean: 1, feet: [[12,24],[9,27]], hands: [[6,21],[16,18]] },
+  // Right-facing run: contact, passing, opposite contact, opposite passing.
+  run0: { head: 0, lean: 1, feet: [[4,27],[17,26]], hands: [[15,19],[5,20]] },
+  run1: { head: -1, lean: 1, feet: [[10,27],[7,23]], hands: [[11,19],[10,20]] },
+  run2: { head: 0, lean: 1, feet: [[17,26],[4,27]], hands: [[5,20],[15,19]] },
+  run3: { head: -1, lean: 1, feet: [[7,23],[10,27]], hands: [[10,20],[11,19]] },
   rise: { head: -1, lean: 0, feet: [[6,24],[15,26]], hands: [[4,13],[16,10]] },
   fall: { head: 0, lean: 0, feet: [[5,27],[15,27]], hands: [[2,15],[18,15]] },
   double: { head: 1, lean: 1, feet: [[6,23],[15,24]], hands: [[6,19],[16,17]] },
@@ -43,14 +44,23 @@ function paintAvatar(g: Graphics, avatar: Avatar, pose: Pose) {
   };
   const x = pose.lean;
   const y = pose.head;
-  limb([12+x,21+y], pose.feet[1], 0x6c6389);
-  limb([8+x,21+y], pose.feet[0], 0x3f3757);
+  // Every unflipped texture faces right. Phaser mirrors it for left movement.
+  // Distinct near/far limbs and forward-facing boots make the stride readable.
+  const boot = ([fx, fy]: Joint, color: number) => {
+    const top = Math.min(fy - 1, 26);
+    rect(ink, fx - 1, top, 4, 3);
+    rect(color, fx, top, 2, 1);
+  };
+  limb([12+x,21+y], pose.feet[0], 0x3f3757);
+  boot(pose.feet[0], 0x6c6389);
   limb([7+x,17+y], pose.hands[0], palette.shadow);
-  rect(ink, 5+x, 14+y, 12, 10);
-  rect(palette.shadow, 6+x, 15+y, 10, 8);
-  rect(palette.coat, 7+x, 15+y, 8, 6);
-  rect(palette.trim, 10+x, 15+y, 2, 7);
-  limb([14+x,17+y], pose.hands[1], palette.coat);
+  rect(ink, 5+x, 14+y, 11, 10);
+  rect(palette.shadow, 6+x, 15+y, 9, 8);
+  rect(palette.coat, 8+x, 15+y, 7, 7);
+  rect(palette.trim, 13+x, 15+y, 2, 7);
+  limb([10+x,21+y], pose.feet[1], 0x6c6389);
+  boot(pose.feet[1], 0x899fc1);
+  limb([10+x,17+y], pose.hands[1], palette.coat);
   rect(palette.skin, pose.hands[1][0]-1, pose.hands[1][1]-1, 2, 2);
   if (avatar === 'curie') {
     const [hx, hy] = pose.hands[1];
@@ -58,42 +68,48 @@ function paintAvatar(g: Graphics, avatar: Avatar, pose: Pose) {
     rect(0x78e6b6, hx+1, hy-2, 1, 3);
   }
 
+  // Hair/mane occupies the rear (left); a single visible eye, projecting nose
+  // and chin occupy the leading (right) edge, even during jumps and hurt poses.
+  const feline = avatar === 'lion' || avatar === 'cub';
   if (avatar === 'lion') {
-    rect(ink, 2+x, 4+y, 18, 10);
-    rect(palette.hair, 3+x, 5+y, 16, 8);
-    rect(palette.hair, 4+x, 13+y, 4, 2);
-    rect(palette.hair, 15+x, 13+y, 3, 2);
+    rect(ink, 2+x, 4+y, 13, 11);
+    rect(palette.hair, 3+x, 5+y, 11, 9);
+    rect(palette.hair, 4+x, 13+y, 5, 2);
   }
-  rect(ink, 5+x, 2+y, 12, 13);
-  rect(ink, 3+x, 5+y, 16, 8);
-  rect(palette.hair, 6+x, 3+y, 10, 11);
-  rect(palette.hair, 4+x, 6+y, 14, 6);
-  rect(palette.skin, 7+x, 6+y, 9, 7);
-  rect(palette.light, 8+x, 7+y, 7, 4);
-  if (avatar === 'lion' || avatar === 'cub') {
-    rect(ink, 4+x, 3+y, 4, 4);
-    rect(ink, 14+x, 3+y, 4, 4);
-    rect(palette.skin, 5+x, 4+y, 2, 2);
-    rect(palette.skin, 15+x, 4+y, 2, 2);
-    rect(palette.light, 9+x, 10+y, 6, 3);
-    rect(ink, 11+x, 10+y, 2, 1);
+  if (avatar === 'curie') {
+    rect(ink, 2+x, 2+y, 5, 6);
+    rect(palette.hair, 3+x, 3+y, 3, 4);
+  }
+  if (avatar === 'einstein') {
+    rect(ink, 2+x, 4+y, 6, 8);
+    rect(0xe8e4ef, 3+x, 5+y, 4, 6);
+  }
+  rect(ink, 5+x, 2+y, 13, 13);
+  rect(palette.hair, 6+x, 3+y, 11, 11);
+  rect(palette.skin, 10+x, 6+y, 7, 7);
+  rect(palette.light, 12+x, 7+y, 5, 4);
+  if (feline) {
+    rect(ink, 6+x, 2+y, 5, 5);
+    rect(palette.skin, 7+x, 3+y, 3, 3);
+    rect(ink, 15+x, 9+y, 5, 5);
+    rect(palette.light, 15+x, 10+y, 4, 3);
+    rect(ink, 19+x, 10+y, 1, 2);
     if (avatar === 'lion') {
-      rect(0x7ccbe6, 7+x, 7+y, 4, 3);
-      rect(0x7ccbe6, 12+x, 7+y, 4, 3);
-      rect(ink, 11+x, 8+y, 1, 1);
+      rect(0x3197c1, 8+x, 7+y, 5, 1);
+      rect(0x7ccbe6, 13+x, 7+y, 4, 3);
     }
-  } else if (avatar === 'einstein') {
-    rect(ink, 2+x, 4+y, 4, 6);
-    rect(0xe8e4ef, 3+x, 5+y, 3, 4);
-    rect(0xf4eef3, 7+x, 3+y, 9, 3);
-    rect(0xf4eef3, 9+x, 10+y, 6, 2);
   } else {
-    rect(ink, 14+x, 1+y, 5, 5);
-    rect(palette.hair, 15+x, 2+y, 3, 3);
-    rect(palette.hair, 7+x, 5+y, 9, 2);
+    rect(ink, 16+x, 8+y, 4, 4);
+    rect(palette.skin, 16+x, 9+y, 3, 2);
+    rect(ink, 17+x, 12+y, 1, 1);
+    if (avatar === 'einstein') {
+      rect(0xf4eef3, 7+x, 3+y, 9, 3);
+      rect(0xf4eef3, 15+x, 11+y, 4, 1);
+    } else {
+      rect(palette.hair, 7+x, 5+y, 7, 2);
+    }
   }
-  rect(ink, 9+x, 8+y, 1, 2);
-  rect(ink, 14+x, 8+y, 1, 2);
+  rect(ink, 15+x, 8+y, 1, 2);
 }
 
 export function makeAvatarArt(g: Graphics, texture: Texture) {

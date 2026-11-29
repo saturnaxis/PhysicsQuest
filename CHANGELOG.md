@@ -6,6 +6,10 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.34
+
+- Redrew all four avatars as right-facing side profiles, with forward-pointing boots, rear hair/mane details and a clearer four-frame run cycle. Existing left/right mirroring, texture sizes and gameplay collision geometry are unchanged.
+
 ## 0.6.33
 
 - Unified runtime 2× pixel art for collectibles, power-up badges, checkpoint flags, pulsars and research-station/solar-cell exits; original texture dimensions and gameplay bounds retained.
