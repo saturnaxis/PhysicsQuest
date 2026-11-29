@@ -6,6 +6,25 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.30
+
+- Lost Signal Relay: wide periodic and irregular platform routes, two recovery springs, six-second cadence scan, two distinct transit contacts and signal lock gate.
+- Vortex Chamber: wide room, stomp-operated rotation dial, two or four quantized vortex model lifts, height scan and high balcony portal. The upward currents are an arcade analogy, not a literal consequence of neutron-star rotation.
+- Both rooms retain controller, keyboard, touch, pause, reduced-motion and one-time scoring behavior. Added timing, geometry and completion tests.
+- Retains Planet Archive and the v0.6.29 Pasta Cavern stacking experiment.
+
+## 0.6.29
+
+- Pasta Cavern now demonstrates nuclear pasta geometry through persistent clump and rod piles and four vertically stacked sheets. A continuous collision surface and crossing reward are available only after the correct stack is complete.
+- Scan compares three nuclear matter geometries; reduced motion shows the same settled experiment instantly.
+- Added deterministic layout and puzzle-state regression tests.
+
+## 0.6.28
+
+- Removed the upper/lower route labels from Planet Archive so players compare the specimens directly.
+- Hide completed choice plaques, labels, and icons in all secret rooms instead of displaying Done boxes; keep the physical platforms and sensors unchanged. Pasta Cavern hides the choices as soon as bridge construction begins.
+- Retains the TypeScript regression-test fix for the removed archive platform.
+
 ## 0.6.27
 
 - Grouped the safe-area touch Pause and Menu buttons; hid the duplicate canvas menu on touch layouts and made Menu return from secret rooms to their expedition.

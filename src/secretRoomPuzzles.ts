@@ -25,27 +25,25 @@ export const roomPuzzles: Readonly<Record<string, RoomPuzzle>> = {
   },
   'EXO-2': {
     title: 'Lost Signal Relay',
-    climb: [[230,498,132],[420,498,132],[595,401,125]],
-    switches: [[810,551],[1000,495]],
-    clue: 'The log shows dips on days 2 and 4. They repeat every 2 days.',
-    stages: [{task:'Jump onto the day of the next dip.', pads:['Day 6','Day 8'], answer:0, hint:'Count two days forward from day 4.'}],
-    complete: 'The relay caught the dip on day 6.',
+    climb: [], switches: [],
+    clue: 'Land on two repeating platforms, then reach the lock. Scan for clues.',
+    stages: [{task:'Catch the repeating transit signal.', pads:[], answer:-1, hint:'Real transit dips repeat at a steady period.'}],
+    complete: 'Repeated, evenly spaced dips help identify a planet candidate.',
   },
   'NS-1': {
     title: 'Pasta Cavern',
     climb: [[199,490,84],[358,404,95],[207,302,100]],
     switches: [[650,551],[830,551],[1010,551]],
-    clue: 'Scan the wide, flat bridge slot.',
-    stages: [{task:'Jump onto the piece that fits the flat slot.', pads:['Gnocchi','Spaghetti','Lasagna'], answer:2, hint:'A flat sheet covers the gap.'}],
-    complete: 'Bridge fitted. Sheets are one proposed shape of nuclear matter.',
+    clue: 'Jump onto a pedestal to test its shape.',
+    stages: [{task:'Which nuclear pasta shape stacks into flat layers?', pads:['Gnocchi','Spaghetti','Lasagna'], answer:2, hint:'Compare the structures formed by each shape.'}],
+    complete: 'Nuclear lasagna is a predicted layered structure inside neutron stars.',
   },
   'NS-2': {
     title: 'Vortex Chamber',
-    climb: [[223,494,150],[392,388,105],[558,298,112]],
-    switches: [[723,477],[972,551]],
-    clue: 'FAST has four rings. SLOW has two rings.',
-    stages: [{task:'Jump onto the switch with more rings.', pads:['Four rings','Two rings'], answer:0, hint:'Count the rings on each switch.'}],
-    complete: 'Chamber started. The faster model has more vortices.',
+    climb: [], switches: [[470,551]],
+    clue: 'Stomp Spin-Up, then ride the currents to the high balcony.',
+    stages: [{task:'Reach the high balcony.', pads:['Spin-Up'], answer:0, hint:'Faster rotation means more quantized vortices.'}],
+    complete: 'Faster-spinning superfluids have more quantized vortices. The lifts are an arcade model.',
   },
   'CM-1': {
     title: 'Molecular Workshop',
@@ -97,7 +95,7 @@ export const ARCHIVE_LEDGE_LAYOUT = [
   [732,535,142],[918,523,136],[1100,540,134],[1280,542,126],[1437,445,142],
 ] as const;
 export const ROOM_SCAN_MS=6000;
-export const PASTA_FEEDBACK = ['Lumps roll through the flat slot!', 'Thin rods leave gaps in a wide flat slot!'] as const;
+export { PASTA_FEEDBACK } from './pastaStack';
 
 export function archiveRouteContact(x:number,feet:number,upperRoute:boolean) {
   if(x>660&&x<1190&&feet>500)return { upperRoute:false, action:'none' as const };
@@ -105,4 +103,45 @@ export function archiveRouteContact(x:number,feet:number,upperRoute:boolean) {
   if(x>1215&&x<1340&&Math.abs(feet-542)<=5)return { upperRoute:false, action:'return' as const };
   if(upperRoute&&x>1215&&x<1340&&Math.abs(feet-376)<=4)return { upperRoute:true, action:'solve' as const };
   return { upperRoute, action:'none' as const };
+}
+
+export const RELAY_PERIOD_MS = 2400;
+export type TransitPhase = 'solid' | 'warning' | 'ghost';
+export const RELAY_ROW_X = [680,1000,1320] as const;
+export const RELAY_UPPER_TOP = 382;
+export const RELAY_LOWER_TOP = 492;
+export const RELAY_PLATFORM_WIDTH = 136;
+export const RELAY_LOCK = { x:1460, top:382, width:110 } as const;
+export const RELAY_SPRINGS = [470,980] as const;
+export const RELAY_GATE_X = 1520;
+const mod = (n:number,m:number) => ((n % m) + m) % m;
+export function transitPlatformPhase(elapsedMs:number,periodic:boolean,index:number):TransitPhase {
+  if(periodic){
+    const phase=mod(elapsedMs-index*180,RELAY_PERIOD_MS);
+    return phase<1500?'solid':phase<1900?'warning':'ghost';
+  }
+  // Deterministic irregular noise: vary each window's length and start offset.
+  const shifted=Math.max(0,elapsedMs)+index*237;
+  const window=Math.floor(shifted/1800);
+  let seed=Math.imul(window+1,0x45d9f3b)^Math.imul(index+1,0x27d4eb2d);
+  seed=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0;
+  const phase=shifted%1800;
+  const solid=420+(seed%8)*110;
+  const warning=180+((seed>>>8)%4)*60;
+  return phase<solid?'solid':phase<solid+warning?'warning':'ghost';
+}
+export function relayPhaseForMotion(elapsed:number,periodic:boolean,index:number,reduced:boolean):TransitPhase {
+  return reduced?(periodic?'solid':'ghost'):transitPlatformPhase(elapsed,periodic,index);
+}
+export function relayLockReady(contacts:ReadonlySet<number>,grounded:boolean,x:number,feet:number) {
+  return contacts.size>=2&&grounded&&Math.abs(x-RELAY_LOCK.x)<=RELAY_LOCK.width/2&&Math.abs(feet-RELAY_LOCK.top)<=5;
+}
+export const VORTEX_BALCONY_TOP = 248;
+export const VORTEX_BALCONY_LEFT = 1560;
+export type VortexColumn = { x:number; topY:number; lift:number };
+export function vortexColumns(fastSpin:boolean):ReadonlyArray<VortexColumn> {
+  return fastSpin?[{x:720,topY:430,lift:320},{x:960,topY:360,lift:320},{x:1200,topY:290,lift:340},{x:1440,topY:215,lift:350}]:[{x:760,topY:435,lift:250},{x:1180,topY:435,lift:250}];
+}
+export function vortexCanSolve(fastSpin:boolean,grounded:boolean,x:number,feet:number) {
+  return fastSpin&&grounded&&x>=1580&&Math.abs(feet-VORTEX_BALCONY_TOP)<=6;
 }

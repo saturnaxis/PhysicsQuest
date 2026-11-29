@@ -3,16 +3,16 @@ import { RESEARCH_WORLDS } from './gameData';
 import { isStomp, roomPuzzles, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact } from './secretRoomPuzzles';
 
 describe('walk-in room puzzles', () => {
-  it('defines a climb, clue and valid stomp sequence for every expedition', () => {
+  it('defines valid clues and controls for every expedition, including wide rooms', () => {
     for (const { code } of RESEARCH_WORLDS.flatMap(world => world.levels)) {
       const puzzle = roomPuzzles[code];
-      expect(puzzle.climb).toHaveLength(3);
+      expect(puzzle.climb).toHaveLength(code==='EXO-2'||code==='NS-2'?0:3);
       expect(puzzle.clue).toBeTruthy();
       expect(puzzle.stages.length).toBeLessThanOrEqual(2);
-      expect(puzzle.switches).toHaveLength(code === 'NS-1' ? 3 : 2);
+      expect(puzzle.switches).toHaveLength(code==='EXO-2'?0:code==='NS-2'?1:code==='NS-1'?3:2);
       for (const stage of puzzle.stages) {
         expect(stage.pads).toHaveLength(puzzle.switches.length);
-        expect(stage.pads[stage.answer]).toBeTruthy();
+        if(code==='EXO-2')expect(stage.answer).toBe(-1);else expect(stage.pads[stage.answer]).toBeTruthy();
       }
     }
   });
@@ -37,10 +37,10 @@ describe('pilot secret rooms', () => {
     expect(ARCHIVE_GATE.x).toBe(1520);
     expect(ARCHIVE_GATE.y).toBe(0);
     expect(ARCHIVE_GATE.height).toBe(720);
-    expect(ARCHIVE_LEDGE_LAYOUT.some(([x])=>x===1554)).toBe(false);
+    expect(ARCHIVE_LEDGE_LAYOUT.some(([x])=>Number(x)===1554)).toBe(false);
     expect(ARCHIVE_LEDGE_LAYOUT.some(([x,top])=>x===1437&&top===445)).toBe(true);
   });
-  it('offers three physical shapes with only Lasagna fitting the socket', () => {
+  it('offers three physical shapes with only Lasagna forming the layered crossing', () => {
     const puzzle=roomPuzzles['NS-1'];
     expect(puzzle.stages[0].pads).toEqual(['Gnocchi','Spaghetti','Lasagna']);
     expect(puzzle.stages[0].answer).toBe(2);
@@ -55,4 +55,95 @@ it('only accepts an upper-route landing and sends the wrong route back to the fo
   expect(archiveRouteContact(1280,376,true).action).toBe('solve');
   expect(archiveRouteContact(918,523,true).upperRoute).toBe(false);
   expect(archiveRouteContact(1280,542,true)).toEqual({upperRoute:false,action:'return'});
+});
+
+import { PASTA_PIT, PASTA_STACK_LAYERS, pastaLayout, canStartPasta, pastaOutcome, canCompletePasta } from './pastaStack';
+
+describe('nuclear pasta stacking model',()=>{
+  it('stacks exactly four full-width sheets bottom up, flush with both banks',()=>{
+    const sheets=pastaLayout('lasagna');
+    expect(sheets).toHaveLength(PASTA_STACK_LAYERS);
+    expect(sheets[0].y+sheets[0].height/2).toBe(PASTA_PIT.base);
+    expect(sheets[3].y-sheets[3].height/2).toBe(PASTA_PIT.top);
+    sheets.forEach((sheet,i)=>{
+      expect(sheet.x-sheet.width/2).toBe(PASTA_PIT.left);
+      expect(sheet.x+sheet.width/2).toBe(PASTA_PIT.right);
+      if(i>0)expect(sheet.y+sheet.height/2).toBe(sheets[i-1].y-sheets[i-1].height/2);
+    });
+  });
+  it('settles clumps and rods deterministically without a walkable top',()=>{
+    for(const shape of ['gnocchi','spaghetti'] as const){
+      const pieces=pastaLayout(shape);
+      expect(pieces).toEqual(pastaLayout(shape));
+      expect(pieces.every(piece=>piece.y-piece.height/2>PASTA_PIT.top)).toBe(true);
+      expect(pastaOutcome(shape)).toBe('failed');
+    }
+  });
+  it('accepts retries only while idle or failed and requires a ready bridge and grounded crossing',()=>{
+    expect(canStartPasta('idle')).toBe(true);
+    expect(canStartPasta('failed')).toBe(true);
+    expect(canStartPasta('dropping')).toBe(false);
+    expect(canStartPasta('ready')).toBe(false);
+    expect(canStartPasta('completed')).toBe(false);
+    expect(pastaOutcome('lasagna')).toBe('ready');
+    expect(canCompletePasta('failed',true,1800)).toBe(false);
+    expect(canCompletePasta('ready',false,1800)).toBe(false);
+    expect(canCompletePasta('ready',true,1600)).toBe(false);
+    expect(canCompletePasta('ready',true,1800)).toBe(true);
+    expect(canCompletePasta('completed',true,1800)).toBe(false);
+  });
+});
+
+import { RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_LOCK, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_GATE_X, RELAY_PLATFORM_WIDTH, transitPlatformPhase, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve } from './secretRoomPuzzles';
+
+describe('Lost Signal Relay',()=>{
+  it('uses a 1500 ms solid, 400 ms warning and 500 ms ghost repeating beat',()=>{
+    expect(RELAY_PERIOD_MS).toBe(2400);
+    const samples=[0,1499,1500,1899,1900,2399,2400];
+    expect(samples.map(t=>transitPlatformPhase(t,true,0))).toEqual(['solid','solid','warning','warning','ghost','ghost','solid']);
+    for(let i=0;i<3;i++)for(let t=0;t<9000;t+=73)expect(transitPlatformPhase(t,true,i)).toBe(transitPlatformPhase(t+RELAY_PERIOD_MS,true,i));
+  });
+  it('uses deterministic irregular decoys that do not repeat at the transit period',()=>{
+    for(let i=0;i<3;i++){
+      const times=Array.from({length:100},(_,j)=>j*97);
+      const pattern=times.map(t=>transitPlatformPhase(t,false,i));
+      expect(pattern).toEqual(times.map(t=>transitPlatformPhase(t,false,i)));
+      expect(pattern).not.toEqual(times.map(t=>transitPlatformPhase(t+RELAY_PERIOD_MS,false,i)));
+      expect(new Set(pattern).size).toBe(3);
+    }
+  });
+  it('makes reduced-motion routes stable and identifies only two distinct real signals',()=>{
+    for(let i=0;i<3;i++)for(const t of [0,1800,2100,2500,5000]){
+      expect(relayPhaseForMotion(t,true,i,true)).toBe('solid');
+      expect(relayPhaseForMotion(t,false,i,true)).toBe('ghost');
+    }
+    expect(RELAY_ROW_X).toEqual([680,1000,1320]);
+    expect(RELAY_UPPER_TOP).toBeLessThan(RELAY_LOWER_TOP);
+    expect(RELAY_LOCK.x+RELAY_LOCK.width/2).toBeLessThan(RELAY_GATE_X);
+    expect(RELAY_PLATFORM_WIDTH).toBe(136);
+    expect(relayLockReady(new Set([0,0]),true,1460,382)).toBe(false);
+    expect(relayLockReady(new Set([0,1]),false,1460,382)).toBe(false);
+    expect(relayLockReady(new Set([0,1]),true,1460,598)).toBe(false);
+    expect(relayLockReady(new Set([0,1]),true,1000,382)).toBe(false);
+    expect(relayLockReady(new Set([0,1]),true,1460,382)).toBe(true);
+  });
+});
+
+describe('Vortex Chamber',()=>{
+  it('models two slow vortices versus four increasing fast lift heights',()=>{
+    const slow=vortexColumns(false),fast=vortexColumns(true);
+    expect(slow).toHaveLength(2);expect(fast).toHaveLength(4);
+    expect(slow.every(c=>c.topY>VORTEX_BALCONY_TOP+150)).toBe(true);
+    expect(fast.map(c=>c.x)).toEqual([720,960,1200,1440]);
+    expect(fast.map(c=>c.topY)).toEqual([430,360,290,215]);
+    expect(fast[3].topY).toBeLessThan(VORTEX_BALCONY_TOP);
+    expect(fast[3].x).toBeLessThan(VORTEX_BALCONY_LEFT);
+  });
+  it('requires fast rotation and a grounded balcony landing, never a ground-floor shortcut',()=>{
+    expect(vortexCanSolve(false,true,1600,248)).toBe(false);
+    expect(vortexCanSolve(true,false,1600,248)).toBe(false);
+    expect(vortexCanSolve(true,true,1500,248)).toBe(false);
+    expect(vortexCanSolve(true,true,1910,598)).toBe(false);
+    expect(vortexCanSolve(true,true,1600,248)).toBe(true);
+  });
 });

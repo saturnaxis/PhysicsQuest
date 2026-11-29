@@ -3,8 +3,9 @@ import { GAME_HEIGHT, GAME_WIDTH, PLAYER_SPEED } from './gameData';
 import { JumpControl } from './jumpControl';
 import { toggleFullscreen } from './fullscreen';
 import { biomeFor } from './gameArt';
-import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawBridgeSocket, makeRoomTextures } from './secretRoomArt';
-import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact } from './secretRoomPuzzles';
+import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawStackingPit, drawGnocchiParticle, drawSpaghettiRod, drawLasagnaSheet, drawPastaScannerOverlay, makeRoomTextures, drawRelayPlatform, drawRelaySpring, drawRelayCadence, drawVortexDial, drawVortexColumn, drawVortexBalcony } from './secretRoomArt';
+import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase } from './secretRoomPuzzles';
+import { PASTA_PIT, PASTA_SHAPES, pastaLayout, pastaOutcome, canStartPasta, canCompletePasta, type PastaShape, type PastaState } from './pastaStack';
 import { touchControls } from './touchControls';
 
 export const SECRET_ROOM_SCENE = 'secret-room';
@@ -35,15 +36,19 @@ export class SecretRoomScene extends Phaser.Scene {
   status!: Phaser.GameObjects.Text;
   portal!: Phaser.GameObjects.Container;
   apparatus!: Phaser.GameObjects.Graphics;
-  pads: Array<{ top: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sensor: Phaser.GameObjects.Zone; surface: number; symbol: Phaser.GameObjects.Graphics }> = [];
+  pads: Array<{ top: Phaser.GameObjects.Rectangle; plaque: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; sensor: Phaser.GameObjects.Zone; surface: number; symbol: Phaser.GameObjects.Graphics }> = [];
   stage = 0;
   hasClue = false;
   solved = false;
   leaving = false;
   private jumped = false;
-  private bridge?: Phaser.Physics.Arcade.StaticGroup;
   private bridgeReady = false;
   private bridgeBuilding = false;
+  private pastaState: PastaState = 'idle';
+  private pastaPieces: Phaser.GameObjects.Graphics[] = [];
+  private pastaTimers: Phaser.Time.TimerEvent[] = [];
+  private pastaFeedback = '';
+  private pastaScanLabels: Phaser.GameObjects.Text[] = [];
   private warping = false;
   private archiveUpperRoute = false;
   private gate?: Phaser.GameObjects.Rectangle;
@@ -56,11 +61,28 @@ export class SecretRoomScene extends Phaser.Scene {
   private portalFrames!: string[];
   private portalLocked!: string;
   private drips?: Phaser.GameObjects.Graphics;
+  private relayPlatforms: Array<{x:number; top:number; periodic:boolean; index:number; phase:TransitPhase; block:Phaser.GameObjects.Rectangle; label:Phaser.GameObjects.Text}> = [];
+  private relayContacts = new Set<number>();
+  private relayElapsed=0;
+  private relayArt?: Phaser.GameObjects.Graphics;
+  private relayCadenceLabel?: Phaser.GameObjects.Text;
+  private relaySpringCooldown=0;
+  private relayLastLock=false;
+  private fastSpin=false;
+  private vortexArt?: Phaser.GameObjects.Graphics;
+  private vortexDial?: Phaser.GameObjects.Graphics;
+  private vortexDialLabel?: Phaser.GameObjects.Text;
+  private vortexScanLabel?: Phaser.GameObjects.Text;
+  private vortexGate?: Phaser.GameObjects.Rectangle;
+  private vortexColumnX?: number;
+  private wideArtFrame=-1;
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   private get archive() { return this.room.level === 'EXO-1'; }
   private get cavern() { return this.room.level === 'NS-1'; }
-  private get pilot() { return this.archive || this.cavern; }
+  private get relay() { return this.room.level === 'EXO-2'; }
+  private get vortex() { return this.room.level === 'NS-2'; }
+  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex; }
   paused = false;
   private jump = new JumpControl();
   private jumpPressed = false;
@@ -74,9 +96,12 @@ export class SecretRoomScene extends Phaser.Scene {
 
   create(room: SecretRoomLaunch) {
     this.room = room;
+    this.relayPlatforms=[];this.relayContacts.clear();this.relayElapsed=0;this.relayArt=undefined;this.relayCadenceLabel=undefined;this.relaySpringCooldown=0;this.relayLastLock=false;
+    this.fastSpin=room.completed;this.vortexArt=undefined;this.vortexDial=undefined;this.vortexDialLabel=undefined;this.vortexScanLabel=undefined;this.vortexGate=undefined;this.vortexColumnX=undefined;this.wideArtFrame=-1;
     this.stage = 0;
-    this.bridge=undefined;
     this.bridgeBuilding=false;
+    this.pastaState=room.completed?'completed':'idle';
+    this.pastaPieces=[];this.pastaTimers=[];this.pastaFeedback='';this.pastaScanLabels=[];
     this.warping=false;
     this.archiveUpperRoute=room.completed;
     this.gate=undefined;
@@ -88,7 +113,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.drips=undefined;
     this.time.paused=false;
     this.bridgeReady=room.completed;
-    this.hasClue = room.completed;
+    this.hasClue = room.completed || this.relay || this.vortex;
     this.solved = room.completed;
     this.leaving = false;
     this.paused = false;
@@ -147,16 +172,19 @@ export class SecretRoomScene extends Phaser.Scene {
       this.text(1280,468,'RETURN PAD','#ffe0a1',17).setStroke('#1c1731',4);
     }
     if(this.cavern){
-      drawBridgeSocket(this.add.graphics().setDepth(2),BRIDGE_LEFT,BRIDGE_RIGHT,FLOOR_TOP);
-      this.text((BRIDGE_LEFT+BRIDGE_RIGHT)/2,520,'Wide, flat slot','#ffe9b2',22).setStroke('#1c1731',4);
-      this.bridge=this.physics.add.staticGroup();
-      this.physics.add.collider(this.player,this.bridge);
-      if(this.bridgeReady)this.buildCrossing(false);
+      drawStackingPit(this.add.graphics().setDepth(2),BRIDGE_LEFT,BRIDGE_RIGHT,FLOOR_TOP,PASTA_PIT.base);
+      this.text((BRIDGE_LEFT+BRIDGE_RIGHT)/2,520,'STACKING TEST','#ffe9b2',22).setStroke('#1c1731',4);
+      if(!room.completed){this.gate=this.addBarrier(BRIDGE_RIGHT,0,16,FLOOR_TOP,false);this.gateArt=this.add.graphics().setDepth(5);this.gateArt.fillStyle(0x1c1731).fillRect(BRIDGE_RIGHT,132,16,FLOOR_TOP-132).fillStyle(0xa47bc7,.7).fillRect(BRIDGE_RIGHT+4,132,8,FLOOR_TOP-132);}
+      if(this.bridgeReady)this.startPastaExperiment('lasagna',false);
       this.drips=this.add.graphics().setScrollFactor(.5).setDepth(-2);
     }
     this.scanOverlay=this.add.graphics().setDepth(8).setVisible(false);
+    if(this.cavern){this.scanOverlay.setScrollFactor(0);this.pastaScanLabels=['Clumps','Rods','Sheets'].map((label,i)=>this.text(306+124*i,235,label,'#b7f4ed',16).setScrollFactor(0).setDepth(9).setVisible(false));}
     this.scanPulse=this.add.graphics().setDepth(9).setVisible(false);
+    if(this.relay)this.createRelay();
+    if(this.vortex)this.createVortex();
 
+    if(!this.relay&&!this.vortex){
     const [deskX,deskTop]=puzzle.climb[puzzle.climb.length-1];
     const deskY=deskTop-44;
     const paper=this.add.graphics({x:deskX,y:deskY});
@@ -177,18 +205,19 @@ export class SecretRoomScene extends Phaser.Scene {
       this.refresh();
     });
 
-    this.pads=(this.archive?[]:puzzle.switches).map(([x,surface],index)=>{
+    }
+    this.pads=(this.archive||this.relay?[]:puzzle.switches).map(([x,surface],index)=>{
       // Solid ledges below each sensor give the player a stable spot to jump again.
       const stand=this.add.image(x,surface+22,`ledge-${biome}`).setDisplaySize(140,22);
       terrain.add(stand);
       const top=this.add.rectangle(x,surface+5,106,10,room.accent).setStrokeStyle(2,0xf8eab1).setDepth(2);
-      this.add.rectangle(x,surface-72,170,54,0x1c1731,.96).setStrokeStyle(4,room.accent).setDepth(2);
+      const plaque=this.add.rectangle(x,surface-72,170,54,0x1c1731,.96).setStrokeStyle(4,room.accent).setDepth(2);
       const label=this.text(x,surface-72,'','#fff4da',20).setDepth(3);
       const symbol=this.add.graphics({x:x-60,y:surface-72}).setDepth(3);
       const sensor=this.add.zone(x,surface+11,98,22);
       this.physics.add.existing(sensor,true);
       this.physics.add.overlap(this.player,sensor,()=>this.stomp(index));
-      return {top,label,sensor,surface,symbol};
+      return {top,plaque,label,sensor,surface,symbol};
     });
 
     // Check the descending stomp sensor before the terrain collider zeros velocity.
@@ -201,7 +230,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.portalFrames=textures.open;
     this.portalLocked=textures.locked;
     this.portalSprite=this.add.image(0,0,textures.locked).setOrigin(.5,1);
-    this.portal = this.add.container(this.pilot?PILOT_PORTAL:PORTAL_X, FLOOR_TOP, [this.portalSprite, this.text(0, -145, 'Sky portal', '#fff1cd', 20).setStroke('#1c1731',4)]).setDepth(2);
+    this.portal = this.add.container(this.pilot?PILOT_PORTAL:PORTAL_X, this.vortex?VORTEX_BALCONY_TOP:FLOOR_TOP, [this.portalSprite, this.text(0, -145, 'Sky portal', '#fff1cd', 20).setStroke('#1c1731',4)]).setDepth(2);
     this.refresh();
 
     this.cursor = this.input.keyboard!.createCursorKeys();
@@ -217,7 +246,7 @@ export class SecretRoomScene extends Phaser.Scene {
     const returnHint=this.text(GAME_WIDTH-24,28,'ESC / Q / B  RETURN','#fff1cd',16).setOrigin(1,.5).setScrollFactor(0).setDepth(22).setStroke('#1c1731',4).setVisible(!touch);
     const layoutObserver=new MutationObserver(()=>returnHint.setVisible(!document.documentElement.classList.contains('touch-layout')));
     layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    this.events.once('shutdown',()=>layoutObserver.disconnect());
+    this.events.once('shutdown',()=>{layoutObserver.disconnect();this.clearPastaExperiment();});
     touchControls.attach(() => this.togglePause(), () => this.exit(false), 'Return to level');
     touchControls.setAction(this.pilot?'Scan':'Leave',this.pilot?'Scan':'Leave secret room');
     this.input.keyboard!.on('keydown-F',()=>void toggleFullscreen());
@@ -241,25 +270,150 @@ export class SecretRoomScene extends Phaser.Scene {
   private drawArchiveDisplays() {
     const displays=this.add.graphics().setDepth(1);
     for(const [x,y,r] of [[650,310,18],[650,530,34]])drawPlanetPedestal(displays,x,y,r,this.room.accent);
-    this.text(650,244,'↑ Upper route','#fff4da',20).setStroke('#1c1731',4);
-    this.text(650,596,'↓ Lower route','#fff4da',20).setStroke('#1c1731',4);
+  }
+
+  private oneWayPlatform(x:number,top:number,width:number,height=24){
+    const block=this.add.rectangle(x,top+height/2,width,height,0x1c1731,0);
+    this.physics.add.existing(block,true);
+    const body=block.body as Phaser.Physics.Arcade.StaticBody;
+    body.checkCollision.down=false;body.checkCollision.left=false;body.checkCollision.right=false;
+    this.physics.add.collider(this.player,block);
+    return block;
+  }
+
+  private createRelay(){
+    this.relayArt=this.add.graphics().setDepth(4);
+    const fixed=this.add.graphics().setDepth(3);
+    for(const x of RELAY_SPRINGS){drawRelaySpring(fixed,x,FLOOR_TOP);this.text(x,FLOOR_TOP-52,'BOUNCE','#bff7f0',15).setStroke('#1c1731',4);}
+    drawRelayPlatform(fixed,RELAY_LOCK.x,RELAY_LOCK.top,RELAY_LOCK.width,'solid',true,false,1);
+    this.oneWayPlatform(RELAY_LOCK.x,RELAY_LOCK.top,RELAY_LOCK.width);
+    this.text(RELAY_LOCK.x,RELAY_LOCK.top-24,'SIGNAL LOCK','#fff0b3',16).setStroke('#1c1731',4);
+    for(const periodic of [true,false])for(const [index,x] of RELAY_ROW_X.entries()){
+      const top=periodic?RELAY_UPPER_TOP:RELAY_LOWER_TOP;
+      const block=this.oneWayPlatform(x,top,RELAY_PLATFORM_WIDTH);
+      const phase=relayPhaseForMotion(0,periodic,index,this.reducedMotion.matches);
+      (block.body as Phaser.Physics.Arcade.StaticBody).enable=phase!=='ghost';
+      const label=this.text(x,top-24,periodic?'PERIODIC':'NOISE',periodic?'#9af2ee':'#ffb8e3',16).setDepth(7).setStroke('#1c1731',4).setVisible(false);
+      this.relayPlatforms.push({x,top,periodic,index,phase,block,label});
+    }
+    this.scanOverlay?.setScrollFactor(0);
+    this.relayCadenceLabel=this.text(430,199,'1  –  2  –  DIP!     •     REGULAR BEAT','#bff7f0',15).setDepth(9).setScrollFactor(0).setVisible(false);
+    if(!this.solved){
+      this.gate=this.addBarrier(RELAY_GATE_X,0,16,GAME_HEIGHT,false);
+      this.gateArt=this.add.graphics().setDepth(5);
+      this.gateArt.fillStyle(0x1c1731).fillRect(RELAY_GATE_X,0,16,GAME_HEIGHT).fillStyle(0x64dbe6,.85).fillRect(RELAY_GATE_X+4,0,8,GAME_HEIGHT);
+      for(let y=0;y<GAME_HEIGHT;y+=28)this.gateArt.fillStyle(0xc2f8f4).fillRect(RELAY_GATE_X+4,y,8,4);
+    }
+    this.renderRelay();
+  }
+
+  private renderRelay(){
+    const g=this.relayArt;if(!g)return;
+    const scanned=Boolean(this.scanOverlay?.visible),reduced=this.reducedMotion.matches;
+    g.clear();
+    for(const p of this.relayPlatforms){
+      const beat=reduced?1:((this.relayElapsed-p.index*180)%RELAY_PERIOD_MS+RELAY_PERIOD_MS)%RELAY_PERIOD_MS/RELAY_PERIOD_MS;
+      drawRelayPlatform(g,p.x,p.top,RELAY_PLATFORM_WIDTH,p.phase,p.periodic,scanned,beat);
+      p.label.setVisible(scanned);
+    }
+    if(scanned&&this.scanOverlay){this.scanOverlay.clear();drawRelayCadence(this.scanOverlay,this.relayElapsed,reduced);}
+  }
+
+  private updateRelay(delta:number){
+    this.relayElapsed+=delta;
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    const grounded=(body.blocked.down||body.touching.down)&&body.velocity.y>=0;
+    let redraw=false;
+    for(const p of this.relayPlatforms){
+      const standing=grounded&&Math.abs(body.bottom-p.top)<=5&&Math.abs(this.player.x-p.x)<=RELAY_PLATFORM_WIDTH/2+12;
+      if(p.periodic&&standing&&p.phase!=='ghost'&&!this.solved){
+        const count=this.relayContacts.size;this.relayContacts.add(p.index);
+        if(count!==this.relayContacts.size){this.room.cue(580);this.refresh(`Repeating signal ${Math.min(2,this.relayContacts.size)}/2 recorded. Keep going!`);}
+      }
+      const phase=relayPhaseForMotion(this.relayElapsed,p.periodic,p.index,this.reducedMotion.matches);
+      if(phase!==p.phase){
+        if(phase==='ghost'&&standing&&!p.periodic&&!this.solved)this.refresh('Stellar noise — irregular dip! Use a bounce spring to recover.');
+        p.phase=phase;(p.block.body as Phaser.Physics.Arcade.StaticBody).enable=phase!=='ghost';redraw=true;
+      }
+    }
+    if(!this.solved&&relayLockReady(this.relayContacts,grounded,this.player.x,body.bottom))this.solvePilot();
+    else if(!this.solved){
+      const onLock=grounded&&Math.abs(body.bottom-RELAY_LOCK.top)<=5&&Math.abs(this.player.x-RELAY_LOCK.x)<=RELAY_LOCK.width/2;
+      if(onLock&&!this.relayLastLock)this.refresh('Record two different periodic platforms before locking the signal.');
+      this.relayLastLock=onLock;
+    }
+    if(grounded&&Math.abs(body.bottom-FLOOR_TOP)<=6&&this.relayElapsed>=this.relaySpringCooldown&&RELAY_SPRINGS.some(x=>Math.abs(this.player.x-x)<=42)){
+      this.relaySpringCooldown=this.relayElapsed+600;
+      this.player.setVelocityY(-860);this.jump.afterBounce();this.jumped=false;this.room.cue(520);
+    }
+    const frame=Math.floor(this.relayElapsed/100);
+    if(redraw||this.wideArtFrame!==frame&&this.scanOverlay?.visible){this.wideArtFrame=frame;this.renderRelay();}
+  }
+
+  private createVortex(){
+    const balcony=this.add.graphics().setDepth(3);
+    drawVortexBalcony(balcony,VORTEX_BALCONY_LEFT,PILOT_WIDTH,VORTEX_BALCONY_TOP);
+    this.oneWayPlatform((VORTEX_BALCONY_LEFT+PILOT_WIDTH)/2,VORTEX_BALCONY_TOP,PILOT_WIDTH-VORTEX_BALCONY_LEFT,30);
+    this.vortexArt=this.add.graphics().setDepth(2);
+    this.vortexDial=this.add.graphics().setDepth(2);
+    this.vortexDialLabel=this.text(470,450,'','#d6f7f3',18).setDepth(3).setStroke('#1c1731',4);
+    this.vortexScanLabel=this.text(470,350,'MORE SPIN = MORE VORTICES','#a7f5ed',17).setDepth(7).setStroke('#1c1731',4).setVisible(false);
+    if(!this.solved){this.vortexGate=this.addBarrier(VORTEX_BALCONY_LEFT,0,16,FLOOR_TOP,false);}
+    this.renderVortexDial();this.renderVortex(0);
+  }
+
+  private renderVortexDial(){
+    if(this.vortexDial){this.vortexDial.clear();drawVortexDial(this.vortexDial,470,402,this.fastSpin);}
+    this.vortexDialLabel?.setText(this.fastSpin?'FAST · 4':'SLOW · 2');
+    this.vortexScanLabel?.setVisible(Boolean(this.scanOverlay?.visible)&&!this.fastSpin);
+    if(this.vortexGate)(this.vortexGate.body as Phaser.Physics.Arcade.StaticBody).enable=!this.fastSpin;
+  }
+
+  private renderVortex(elapsed:number){
+    const g=this.vortexArt;if(!g)return;
+    g.clear();
+    const active=vortexColumns(this.fastSpin),scanned=Boolean(this.scanOverlay?.visible),reduced=this.reducedMotion.matches;
+    if(!this.fastSpin)for(const x of [960,1440])drawVortexColumn(g,x,435,FLOOR_TOP,0,false,true,false);
+    for(const col of active)drawVortexColumn(g,col.x,col.topY,FLOOR_TOP,elapsed,scanned,reduced);
+    if(!this.fastSpin){g.fillStyle(0x1c1731).fillRect(VORTEX_BALCONY_LEFT,0,16,FLOOR_TOP);g.fillStyle(0x8e88c4,.65).fillRect(VORTEX_BALCONY_LEFT+4,0,8,FLOOR_TOP);for(let y=0;y<FLOOR_TOP;y+=28)g.fillStyle(0xd5c4f7).fillRect(VORTEX_BALCONY_LEFT+4,y,8,4);}
+  }
+
+  private updateVortexChamber(delta:number){
+    this.relayElapsed+=delta;
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    const grounded=(body.blocked.down||body.touching.down)&&body.velocity.y>=0;
+    if(!this.solved&&vortexCanSolve(this.fastSpin,grounded,this.player.x,body.bottom))this.solvePilot();
+    const col=vortexColumns(this.fastSpin).find(c=>Math.abs(this.player.x-c.x)<=56);
+    if(this.vortexColumnX!==undefined&&this.vortexColumnX!==col?.x)this.jump.reset();
+    this.vortexColumnX=col?.x;
+    if(col&&body.bottom>col.topY&&body.bottom<=FLOOR_TOP+8){
+      // Preserve a stronger player jump. Compensate gravity as the column accelerates upward.
+      if(body.velocity.y>-col.lift)this.player.setVelocityY(Math.max(-col.lift,body.velocity.y-3000*Math.min(delta,50)/1000));
+    }
+    if(col&&!this.fastSpin&&!this.solved&&body.bottom<=col.topY+12&&body.bottom>=col.topY-35&&this.status.text!== 'Too few vortices — stomp the Spin-Up pedal!')this.refresh('Too few vortices — stomp the Spin-Up pedal!');
+    const frame=this.reducedMotion.matches?0:Math.floor(this.relayElapsed/70);
+    if(frame!==this.wideArtFrame){this.wideArtFrame=frame;this.renderVortex(this.relayElapsed);}
   }
 
   private scan() {
     if(!this.pilot||this.warping)return;
     if(this.cavern&&(this.bridgeReady||this.bridgeBuilding))return;
     const x=this.player.x;
-    if(this.cavern&&(x<BRIDGE_LEFT-560||x>BRIDGE_RIGHT+100)){
-      this.refresh('Move toward the bridge socket, then Scan.');return;
+    if(this.cavern&&(x<560||x>BRIDGE_RIGHT+100)){
+      this.refresh('Move toward the shape pedestals, then Scan.');return;
     }
     this.room.cue(640);
     this.scanOverlay?.clear().setVisible(true);
     if(this.scanOverlay){
       if(this.archive){for(const [px,py,r] of [[650,310,18],[650,530,34]])drawRadiusRuler(this.scanOverlay,px,py,r);}
-      else drawBridgeSocket(this.scanOverlay,BRIDGE_LEFT,BRIDGE_RIGHT,FLOOR_TOP,true);
+      else if(this.cavern){drawPastaScannerOverlay(this.scanOverlay);this.pastaScanLabels.forEach(label=>label.setVisible(true));}
+      else if(this.relay){drawRelayCadence(this.scanOverlay,this.relayElapsed,this.reducedMotion.matches);this.relayCadenceLabel?.setVisible(true);}
+      else if(this.vortex){this.vortexScanLabel?.setVisible(!this.fastSpin);}
+      this.wideArtFrame=-1;
+      if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);
     }
     this.scanTimer?.remove(false);
-    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.refresh();});
+    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));this.relayCadenceLabel?.setVisible(false);this.vortexScanLabel?.setVisible(false);this.wideArtFrame=-1;if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);this.refresh();});
     const pulse=this.scanPulse;
     if(pulse){
       this.tweens.killTweensOf(pulse);this.pulseTimer?.remove(false);
@@ -268,23 +422,50 @@ export class SecretRoomScene extends Phaser.Scene {
       if(this.reducedMotion.matches)this.pulseTimer=this.time.delayedCall(350,()=>pulse.setVisible(false));
       else this.tweens.add({targets:pulse,scale:3,alpha:0,duration:520,onComplete:()=>pulse.setVisible(false)});
     }
-    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':'Blueprint: a continuous, wide flat slab.');
+    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':this.relay?'Real transit dips repeat at regular intervals. Noise does not.':this.vortex?'More spin = more quantized vortices. Currents are an arcade model.':'Dense nuclear matter may form clumps, rods, or sheets.');
   }
 
-  private buildCrossing(animate=true) {
-    this.bridgeBuilding=true;
-    const count=(BRIDGE_RIGHT-BRIDGE_LEFT)/64;
-    const place=(i:number)=>{
-      const x=BRIDGE_LEFT+32+i*64;
-      this.bridge?.add(this.add.image(x,FLOOR_TOP+12,'pasta-lasagna').setDisplaySize(64,24));
-      if(animate)this.sparkles(x,FLOOR_TOP-8);
-      if(i===count-1){this.bridgeReady=true;this.bridgeBuilding=false;if(animate)this.refresh();}
+  private clearPastaExperiment() {
+    for(const timer of this.pastaTimers)timer.remove(false);
+    for(const piece of this.pastaPieces){this.tweens.killTweensOf(piece);piece.destroy();}
+    this.pastaTimers=[];this.pastaPieces=[];
+  }
+
+  private startPastaExperiment(shape:PastaShape,animate=true) {
+    if(animate&&!canStartPasta(this.pastaState))return;
+    this.clearPastaExperiment();
+    this.pastaState='dropping';this.bridgeBuilding=true;
+    this.pastaFeedback=`Watch how the ${shape==='gnocchi'?'round clumps':shape==='spaghetti'?'thin rods':'flat sheets'} stack.`;
+    this.scanTimer?.remove(false);this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));
+    if(animate){this.refresh();this.room.cue(440);this.cameras.main.setFollowOffset(-420,0);}
+    const layout=pastaLayout(shape);
+    let remaining=layout.length;
+    const settle=()=>{
+      if(--remaining!==0)return;
+      this.bridgeBuilding=false;this.pastaState=this.solved?'completed':pastaOutcome(shape);
+      if(shape==='lasagna'){
+        this.bridgeReady=true;
+        const surface=this.add.rectangle((BRIDGE_LEFT+BRIDGE_RIGHT)/2,FLOOR_TOP+12,BRIDGE_RIGHT-BRIDGE_LEFT,24,0x1c1731,0);
+        this.physics.add.existing(surface,true);this.physics.add.collider(this.player,surface);
+        if(this.gate){(this.gate.body as Phaser.Physics.Arcade.StaticBody).enable=false;this.gate.destroy();this.gate=undefined;this.gateArt?.destroy();this.gateArt=undefined;}
+        this.pastaFeedback='Flat sheets form continuous layers. Cross the bridge!';
+        if(animate)this.room.cue(740);
+      }else{
+        this.pastaFeedback=PASTA_FEEDBACK[shape==='gnocchi'?0:1];this.room.cue(250);
+      }
+      if(animate)this.refresh();
     };
-    for(let i=0;i<count;i++){
-      if(!animate||this.reducedMotion.matches)place(i);
-      else this.time.delayedCall(i*105,()=>place(i));
+    for(const item of layout){
+      const place=()=>{
+        const piece=this.add.graphics({x:item.x,y:item.y}).setDepth(6);
+        this.pastaPieces.push(piece);
+        if(shape==='gnocchi')drawGnocchiParticle(piece);else if(shape==='spaghetti')drawSpaghettiRod(piece,item.width);else drawLasagnaSheet(piece,item.width,item.height);
+        if(!animate||this.reducedMotion.matches){piece.setAngle(item.angle);settle();return;}
+        piece.setPosition(item.x+(shape==='gnocchi'?12:0),FLOOR_TOP-130).setAngle(shape==='spaghetti'?-item.angle:0);
+        this.tweens.add({targets:piece,x:item.x,y:item.y,angle:item.angle,duration:shape==='lasagna'?400:420,ease:shape==='gnocchi'?'Bounce.easeOut':'Quad.easeIn',onComplete:()=>{if(shape==='lasagna')this.sparkles(item.x,item.y-12);settle();}});
+      };
+      if(!animate||this.reducedMotion.matches)place();else this.pastaTimers.push(this.time.delayedCall(item.delay,place));
     }
-    if(animate){this.room.cue(740);if(!this.reducedMotion.matches)this.cameras.main.shake(140,.002);}
   }
 
   private sparkles(x:number,y:number){
@@ -292,29 +473,6 @@ export class SecretRoomScene extends Phaser.Scene {
     for(let i=0;i<6;i++){
       const particle=this.add.rectangle(x,y,4,4,i%2?0xffe5a7:0x9df2e9).setDepth(12);
       this.tweens.add({targets:particle,x:x+(i-2.5)*12,y:y-10-(i%3)*14,alpha:0,duration:320,onComplete:()=>particle.destroy()});
-    }
-  }
-
-  private wrongPasta(index:number){
-    this.refresh(PASTA_FEEDBACK[index as 0|1]);
-    this.room.cue(250);
-    const count=index===0?4:3;
-    for(let i=0;i<count;i++){
-      const piece=this.add.graphics({x:BRIDGE_LEFT+20+i*24,y:FLOOR_TOP-48-i*7}).setDepth(6);
-      if(index===0){piece.fillStyle(0x1c1731).fillRect(-8,-6,16,12).fillRect(-6,-8,12,16);piece.fillStyle(0xda90c1).fillRect(-6,-4,12,8).fillRect(-4,-6,8,12);piece.fillStyle(0xffdfb7).fillRect(-4,-4,4,4);}
-      else {piece.fillStyle(0x1c1731).fillRect(-22,-4,44,8).fillStyle(0xe5b0d9).fillRect(-20,-2,40,4);}
-      if(this.reducedMotion.matches){piece.setPosition(BRIDGE_LEFT+32+i*48,FLOOR_TOP+16+i*12);this.time.delayedCall(1000,()=>piece.destroy());continue;}
-      if(index===0){
-        piece.setPosition(BRIDGE_LEFT-28+i*10,FLOOR_TOP-18-i*4);
-        this.tweens.add({targets:piece,x:BRIDGE_LEFT+10+i*12,y:FLOOR_TOP-64-i*5,duration:180+i*25,ease:'Quad.easeOut',onComplete:()=>{
-          this.tweens.add({targets:piece,x:BRIDGE_LEFT+42+i*22,y:FLOOR_TOP-10,duration:180,ease:'Quad.easeIn',onComplete:()=>{
-            this.tweens.add({targets:piece,x:BRIDGE_LEFT+76+i*26,y:FLOOR_TOP-38,duration:140,ease:'Quad.easeOut',onComplete:()=>{
-              this.tweens.add({targets:piece,x:BRIDGE_LEFT+128+i*32,y:GAME_HEIGHT+24,duration:360,ease:'Quad.easeIn',onComplete:()=>piece.destroy()});
-            }});
-          }});
-        }});
-      }
-      else this.tweens.add({targets:piece,x:BRIDGE_LEFT+90+i*72,y:GAME_HEIGHT+20,angle:20+i*14,duration:600+i*60,ease:'Quad.easeIn',onComplete:()=>piece.destroy()});
     }
   }
 
@@ -350,7 +508,7 @@ export class SecretRoomScene extends Phaser.Scene {
   }
 
   private updatePilotRoute() {
-    if(!this.pilot||this.warping)return;
+    if((!this.archive&&!this.cavern)||this.warping)return;
     const body=this.player.body as Phaser.Physics.Arcade.Body;
     const grounded=(body.blocked.down||body.touching.down)&&body.velocity.y>=0;
     const {x,y}=this.player;
@@ -369,8 +527,8 @@ export class SecretRoomScene extends Phaser.Scene {
     }else if(this.archive&&!this.solved&&grounded&&x>1215&&x<1510&&body.bottom<490){
       this.refresh('Follow the upper route from the fork to unlock the gate.');
     }else if(this.cavern&&grounded&&x>BRIDGE_RIGHT+30){
-      if(this.bridgeReady)this.solvePilot();
-      else this.refresh('Fit the bridge before opening the portal. Return to the pedestals.');
+      if(canCompletePasta(this.pastaState,grounded,x)){this.pastaState='completed';this.solvePilot();}
+      else if(!this.solved)this.refresh('Build the layered bridge first. Return to the pedestals.');
     }
   }
 
@@ -382,17 +540,24 @@ export class SecretRoomScene extends Phaser.Scene {
     this.status.setText(message ?? (this.solved ? puzzle.complete : this.hasClue ? puzzle.clue : 'Follow the ledges. The note shows which switch to use.'));
     this.portalSprite.setTexture(this.solved?this.portalFrames[0]:this.portalLocked);
     if(this.pilot){
-      this.task.setText(this.solved?'Sky portal open':this.archive?'Which planet has the smaller radius?':this.bridgeReady?'Cross the bridge you built.':this.bridgeBuilding?'Fitting the slabs…':'Which shape fits the flat bridge slot?');
-      this.status.setText(message??(this.solved?'Follow the hallway to the sky portal.':this.archive?'Scan to measure both worlds, then choose a route.':
-        this.bridgeReady?'The sheet spans the gap. Walk to the far side.':this.bridgeBuilding?'Wait for the slabs to lock into place.':'Scan the socket, then stomp the shape that fits.'));
+      this.task.setText(this.solved?'Sky portal open':this.archive?'Which planet has the smaller radius?':this.bridgeReady?'Cross the bridge you built.':this.bridgeBuilding?'Watch the stacking experiment…':puzzle.stages[0].task);
+      this.status.setText(message??(this.solved?(this.cavern?puzzle.complete:'Follow the hallway to the sky portal.'):this.archive?'Scan to measure both worlds, then choose a route.':
+        this.pastaFeedback||puzzle.clue));
     }
-    this.pads.forEach(({top,label,symbol},i)=>{
-      label.setText(this.solved||this.cavern&&this.bridgeReady?'Done':this.hasClue||this.cavern?step.pads[i]:'Read the note');
-      const showSymbol=(this.hasClue||this.cavern)&&!this.solved&&!(this.cavern&&this.bridgeReady);
+    if(this.relay){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Catch the repeating transit signal. (${Math.min(2,this.relayContacts.size)}/2)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
+    if(this.vortex){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.fastSpin?'Ride the four vortices to the balcony.':'Spin up the superfluid model.');this.status.setText(message??(this.solved?puzzle.complete:this.fastSpin?'More vortices! Ride the rising currents and jump right.':puzzle.clue));}
+    const choicesComplete=this.solved||this.cavern&&this.bridgeReady;
+    this.pads.forEach(({top,plaque,label,symbol},i)=>{
+      plaque.setVisible(!choicesComplete);
+      label.setVisible(!choicesComplete);
+      symbol.setVisible(!choicesComplete);
+      if(!choicesComplete)label.setText(this.hasClue||this.cavern?step.pads[i]:'Read the note');
+      const showSymbol=(this.hasClue||this.cavern)&&!choicesComplete;
       if(showSymbol)drawSwitchSymbol(symbol,step.pads[i],this.room.accent);
       else symbol.clear();
       label.setX(symbol.x+(showSymbol&&symbol.commandBuffer.length?76:60));
       top.setFillStyle(this.room.accent,this.solved||!this.hasClue?.35:1);
+      if(this.vortex){plaque.setVisible(false);symbol.setVisible(false);label.setText('SPIN-UP').setPosition(symbol.x+60,top.y-26).setVisible(!this.solved).setStroke('#1c1731',4);}
     });
     if(!this.pilot)this.drawApparatus();
   }
@@ -454,17 +619,11 @@ export class SecretRoomScene extends Phaser.Scene {
     this.jumped=false;
     const puzzle=roomPuzzles[this.room.level];
     const step=puzzle.stages[this.stage];
+    if(this.cavern){this.startPastaExperiment(PASTA_SHAPES[index]);return;}
+    if(this.vortex){this.fastSpin=!this.fastSpin;this.vortexColumnX=undefined;this.wideArtFrame=-1;this.renderVortexDial();this.renderVortex(this.relayElapsed);this.room.cue(this.fastSpin?740:350);this.refresh(this.fastSpin?'FAST: four vortices. Follow the rising currents.':'SLOW: two vortices. Stomp again to spin up.');return;}
     if(index!==step.answer){
-      if(this.cavern)this.wrongPasta(index);else this.status.setText(step.hint);
+      this.status.setText(step.hint);
       this.pads[index].top.setFillStyle(0xea8f8f);
-      return;
-    }
-    if(this.cavern){
-      this.scanTimer?.remove(false);
-      this.scanOverlay?.setVisible(false);
-      this.buildCrossing();
-      this.refresh();
-      this.pads[index].top.setFillStyle(0xb9f4a4);
       return;
     }
     this.stage++;
@@ -498,7 +657,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.room.leave(portal);
   }
 
-  update(time: number) {
+  update(time: number, delta: number) {
     if (this.leaving) return;
     const pad = this.input.gamepad?.getPad(0);
     const a = Boolean(pad?.A), b = Boolean(pad?.B), x = Boolean(pad?.X);
@@ -516,9 +675,11 @@ export class SecretRoomScene extends Phaser.Scene {
     if (this.paused||this.warping) return;
 
     this.updatePilotRoute();
+    if(this.relay)this.updateRelay(delta);
+    if(this.vortex)this.updateVortexChamber(delta);
     if(this.warping)return;
     const position = this.player.x;
-    const atPortal = this.solved && Math.abs(position - this.portal.x) < 27 && this.player.y > FLOOR_TOP - 87;
+    const atPortal = this.solved && Math.abs(position - this.portal.x) < 27 && this.player.y > this.portal.y - 87 && (!this.vortex||this.player.y < this.portal.y+8);
     const atHatch = Math.abs(position - HATCH_X) < 41 && this.player.y > FLOOR_TOP - 90;
     touchControls.setAction(atHatch?'Leave':'Scan',atHatch?'Leave secret room':'Scan',atHatch||this.pilot);
     if (atPortal || (atHatch && use)) { this.exit(atPortal); return; }
@@ -533,7 +694,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.player.setAccelerationX(direction * 1350);
     if (direction) this.player.setFlipX(direction < 0);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
-    const grounded = body.blocked.down || body.touching.down;
+    const grounded = (body.blocked.down || body.touching.down)&&(!(this.relay||this.vortex)||body.velocity.y>=0);
     if (grounded) this.jumped = false;
     const held = this.cursor.up.isDown || this.cursor.space.isDown || this.keys.W.isDown || a || touchControls.isHeld('jump');
     const launch = this.jump.step(time, grounded, body.velocity.y, jump, held, false);

@@ -95,9 +95,38 @@ export function drawRadiusRuler(g:Graphics,x:number,y:number,r:number){
   for(let d=0;d<=r;d+=6)rect(g,0xfff3bc,x+d,y-6,2,12);
   rect(g,0xffffff,x+r-2,y-8,4,16);rect(g,0xffffff,x-2,y-8,4,16);
 }
-export function drawBridgeSocket(g:Graphics,left:number,right:number,top:number,blueprint=false){
-  for(const x of [left-22,right-8]){panel(g,x,top-12,30,54,0x65546f,0xe0b48d);rect(g,ink,x+6,top+4,18,12);rect(g,0xc287bf,x+8,top+6,14,4);}
-  if(blueprint){rect(g,0x72e6ed,left,top-12,right-left,12,.22);for(let x=left;x<right;x+=32){rect(g,0x9ef6f7,x,top-12,22,2);rect(g,0x9ef6f7,x,top-2,22,2);rect(g,0x9ef6f7,x,top-10,2,8);}}
+// A recessed material-testing chamber, with a neutral target height.
+export function drawStackingPit(g:Graphics,left:number,right:number,top:number,base:number){
+  rect(g,ink,left,top,right-left,base-top+8);
+  rect(g,0x292039,left+4,top+4,right-left-8,base-top-4);
+  for(let y=top+12;y<base;y+=16)rect(g,0x48334f,left+4,y,right-left-8,2,.6);
+  rect(g,0x806182,left,base,right-left,8);
+  for(const x of [left-12,right]){panel(g,x,top-8,12,base-top+16,0x65546f,0xe0b48d);}
+  for(let x=left+4;x<right;x+=20)rect(g,0xe2c48e,x,top,10,2,.85);
+}
+export function drawGnocchiParticle(g:Graphics){
+  disk(g,0,0,12,ink);disk(g,0,0,10,0xc586b3);disk(g,-2,-2,6,0xe2a6cb);rect(g,0xffd9d6,-6,-6,6,4);
+}
+export function drawSpaghettiRod(g:Graphics,width:number){
+  rect(g,ink,-width/2,-4,width,10);rect(g,0xc78dbb,-width/2+2,-2,width-4,6);rect(g,0xf1c4dc,-width/2+4,-2,width-8,2);
+}
+export function drawLasagnaSheet(g:Graphics,width:number,height:number){
+  rect(g,ink,-width/2,-height/2,width,height);
+  rect(g,0xc68db8,-width/2+2,-height/2+2,width-4,height-4);
+  rect(g,0xf3c6dd,-width/2+2,-height/2+2,width-4,4);
+  rect(g,0x885980,-width/2+2,height/2-6,width-4,4);
+  for(let x=-width/2+8;x<width/2-8;x+=16){rect(g,0xe5aace,x,-2,6,4);rect(g,0xa26c9b,x+8,4,4,4);}
+}
+export function drawPastaScannerOverlay(g:Graphics){
+  // Camera-fixed, nonmodal comparison; all three shapes receive equal emphasis.
+  panel(g,236,132,388,122,0x255064,0x85e9e5);
+  rect(g,0x112638,242,138,376,110);
+  for(let i=0;i<3;i++){
+    const x=248+i*124;rect(g,0x254355,x,144,116,78);rect(g,0x69c9cf,x,144,116,2);
+    if(i===0){for(let r=0;r<3;r++)for(let c=0;c<4;c++){disk(g,x+18+c*26,158+r*22,8,0x71c9ce);disk(g,x+18+c*26,158+r*22,4,0xa7eee4);}}
+    else if(i===1){for(let c=0;c<4;c++){rect(g,0x71c9ce,x+14+c*25,152,10,62);rect(g,0xa7eee4,x+16+c*25,154,2,58);}}
+    else{for(let r=0;r<3;r++){rect(g,0x71c9ce,x+10,154+r*22,96,12);rect(g,0xa7eee4,x+12,156+r*22,92,2);}}
+  }
 }
 export function drawPastaPiece(g:Graphics,kind:string,x=0,y=0){
   if(kind==='Gnocchi'){for(const [dx,dy] of [[-12,2],[0,-6],[12,3]]){disk(g,x+dx,y+dy,7,ink);disk(g,x+dx,y+dy,5,0xda90c1);rect(g,0xffd7b5,x+dx-2,y+dy-4,4,4);}}
@@ -119,4 +148,59 @@ export function drawSwitchSymbol(g: Graphics, label: string, color: number) {
   else if(label.includes('rings')){const count=label.startsWith('Four')?4:2;for(let i=0;i<count;i++){const x=i%2*14-7,y=Math.floor(i/2)*14-(count===4?7:0);disk(g,x,y,6,color);disk(g,x,y,2,ink);}}
   else if(label.includes('link')){rect(g,color,-14,-4,10,8);rect(g,color,4,-4,10,8);if(label.startsWith('Joined'))rect(g,color,-4,-2,8,4);}
   else if(label.includes('ramp')||label==='Wait'||label==='Move'){for(let x=-12;x<12;x+=2)rect(g,color,x,label==='Wait'?6:px(8-(x+12)*(label.startsWith('Gentle')?.25:.8)),2,4);}
+}
+
+// Relay / vortex pilot apparatus: all artwork shares the two-pixel grid.
+export function drawRelayPlatform(g:Graphics,x:number,top:number,w:number,phase:'solid'|'warning'|'ghost',periodic:boolean,scanned:boolean,beat:number){
+  const color=phase==='warning'?0xf2b96c:periodic?0x79dbe4:0xde88c8;
+  if(phase==='ghost'){
+    for(let dx=0;dx<w;dx+=14){rect(g,ink,x-w/2+dx,top,10,10,.7);rect(g,color,x-w/2+dx,top,8,4,.65);}
+  }else{
+    panel(g,x-w/2,top,w,24,periodic?0x38566c:0x6d3a68,color);
+    for(let dx=12;dx<w-10;dx+=16)rect(g,color,x-w/2+dx,top+10,8,4,.7);
+  }
+  if(scanned){
+    for(const side of [-1,1]){const edge=x+side*(w/2+6);rect(g,color,edge-2,top-12,4,48);rect(g,color,side<0?edge:edge-12,top-12,12,4);rect(g,color,side<0?edge:edge-12,top+32,12,4);}
+    if(periodic){rect(g,ink,x-w/2,top+30,w,8);rect(g,0x79dbe4,x-w/2+2,top+32,Math.max(2,(w-4)*beat),4);}
+  }
+}
+export function drawRelaySpring(g:Graphics,x:number,top:number){
+  panel(g,x-36,top-12,72,12,0x38566c,0x90eef0);
+  for(let i=0;i<4;i++){rect(g,ink,x-20+i*12,top-32,8,20);rect(g,0x77d3d9,x-18+i*12,top-30,4,16);}
+  rect(g,ink,x-30,top-36,60,8);rect(g,0xe2f5bb,x-26,top-34,52,4);
+}
+export function drawRelayCadence(g:Graphics,elapsed:number,reduced:boolean){
+  panel(g,220,132,420,78,0x29455a,0x89dfe7);rect(g,0x14273a,228,140,404,62);
+  for(let i=0;i<3;i++){
+    const x=240+i*124;rect(g,0x3d6575,x,152,114,28);rect(g,0x9ae6e6,x,158,78,4);rect(g,0x9ae6e6,x+74,162,4,12);rect(g,0x9ae6e6,x+78,174,20,4);rect(g,0x9ae6e6,x+98,158,4,20);rect(g,0x9ae6e6,x+102,158,12,4);
+  }
+  if(!reduced)rect(g,0xffe2a1,240+Math.floor((elapsed%2400)/2400*362/2)*2,184,6,10);
+  else rect(g,0x9ae6e6,240,190,362,2);
+}
+export function drawVortexDial(g:Graphics,x:number,y:number,fast:boolean){
+  panel(g,x-104,y-65,208,100,0x37415f,0xb6a5df);rect(g,0x171c36,x-96,y-57,192,84);
+  disk(g,x,y-9,30,ink);disk(g,x,y-9,26,0x4e6586);disk(g,x,y-9,20,0x202b49);
+  const a=fast?-.6:-2.5;for(let n=2;n<=20;n+=2)rect(g,0xffd88e,x+Math.cos(a)*n,y-9+Math.sin(a)*n,4,4);
+  for(let i=0;i<4;i++)rect(g,i<(fast?4:2)?0x82eadf:0x39465e,x-40+i*22,y+17,14,6);
+}
+export function drawVortexColumn(g:Graphics,x:number,top:number,floor:number,elapsed:number,scanned:boolean,reduced:boolean,active=true){
+  const color=active?0x8cdbed:0x54536b;
+  panel(g,x-48,floor-12,96,12,0x43455f,color);
+  for(const r of [40,28,16]){rect(g,color,x-r,floor-18,r*2,2,.7);rect(g,color,x-r+8,floor-22,r*2-16,2,.55);}
+  if(!active)return;
+  if(scanned||reduced){
+    rect(g,color,x-56,top,112,floor-top,.09);for(let dx=-52;dx<52;dx+=12)rect(g,color,x+dx,top,8,4,.95);
+    for(let y=top;y<floor-20;y+=18){rect(g,color,x-54,y,2,8,.7);rect(g,color,x+52,y,2,8,.7);}
+  }
+  for(let i=0;i<(scanned?12:4);i++){
+    const height=floor-top-24;const yy=floor-24-(i*41+(reduced?0:Math.floor(elapsed/30)*2))%height;
+    const xx=x+(i%3-1)*28;
+    if(reduced){rect(g,color,xx,yy,4,4,scanned?.9:.35);continue;}
+    const alpha=scanned?.9:.35;
+    rect(g,color,xx-2,yy,4,4,alpha);rect(g,color,xx-6,yy+4,4,4,alpha);rect(g,color,xx+2,yy+4,4,4,alpha);
+  }
+}
+export function drawVortexBalcony(g:Graphics,left:number,right:number,top:number){
+  panel(g,left,top,right-left,30,0x464260,0xaaa3e3);
+  for(let x=left+8;x<right-12;x+=36)rect(g,0x7f759d,x,top+12,20,4);
 }
