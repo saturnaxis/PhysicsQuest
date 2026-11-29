@@ -342,9 +342,14 @@ class LevelScene extends Phaser.Scene{
     this.add.image(211,37,this.levelCode.startsWith('EXO')?'token':'sample').setDisplaySize(24,24).setScrollFactor(0).setDepth(101);
     this.scannerHud=this.add.text(92,55,'',{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:'#8deeff',stroke:'#07152f',strokeThickness:5}).setScrollFactor(0).setDepth(100);this.scanRing=this.add.circle(0,0,20,0x5ce1e6,.08).setStrokeStyle(3,0x5ce1e6,.8).setDepth(9).setVisible(false);
     this.message=this.add.text(GAME_WIDTH/2,105,'',{fontFamily:'Arial, sans-serif',fontSize:'21px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:18,y:10}}).setOrigin(.5).setScrollFactor(0).setDepth(100).setAlpha(0);
-    const quit=this.add.text(GAME_WIDTH-24,24,isTouchLayout()?'MAIN MENU':'ESC / Q / B  MAIN MENU',{fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(1,0).setScrollFactor(0).setDepth(400).setInteractive({useHandCursor:true});if(!isTouchLayout())this.add.text(GAME_WIDTH-24,68,'P  PAUSE     F  FULLSCREEN',{fontFamily:'Arial, sans-serif',fontSize:'15px',color:'#bad2ec',stroke:'#07152f',strokeThickness:5}).setOrigin(1,0).setScrollFactor(0).setDepth(100);
+    const quit=this.add.text(GAME_WIDTH-24,24,'ESC / Q / B  MAIN MENU',{fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(1,0).setScrollFactor(0).setDepth(400).setInteractive({useHandCursor:true});const quitHint=this.add.text(GAME_WIDTH-24,68,'P  PAUSE     F  FULLSCREEN',{fontFamily:'Arial, sans-serif',fontSize:'15px',color:'#bad2ec',stroke:'#07152f',strokeThickness:5}).setOrigin(1,0).setScrollFactor(0).setDepth(100);
+    const updateTouchLayout=()=>{quit.setVisible(!isTouchLayout());quitHint.setVisible(!isTouchLayout());};
+    updateTouchLayout();
+    const touchLayoutObserver = new MutationObserver(updateTouchLayout);
+    touchLayoutObserver.observe(document.documentElement, {attributes:true,attributeFilter:['class']});
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>touchLayoutObserver.disconnect());
     quit.on('pointerdown',()=>this.returnToMenu());this.input.keyboard!.on('keydown-P',()=>this.togglePause());this.input.keyboard!.on('keydown-ESC',()=>this.stationOpen?this.closeScienceStation():!this.secretPortalDrop&&this.returnToMenu());this.input.keyboard!.on('keydown-Q',()=>{if(!this.secretPortalDrop)this.returnToMenu()});this.input.keyboard!.on('keydown-R',()=>{if(!this.secretRoom&&!this.secretPortalDrop)this.scene.restart()});this.input.keyboard!.on('keydown-F',()=>void toggleFullscreen());
-    touchControls.attach(() => this.togglePause());
+    touchControls.attach(() => this.togglePause(), () => this.returnToMenu());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if(this.secretRoom)this.scene.stop(SECRET_ROOM_SCENE);
       hideCard();
@@ -985,6 +990,7 @@ class LevelScene extends Phaser.Scene{
     if(this.input.keyboard)this.input.keyboard.enabled=false;
     this.scene.launch(SECRET_ROOM_SCENE,{
       level:this.levelCode,avatar:this.avatarKey,accent:site.accent,completed:this.secretRoomSolved,
+      cue:(frequency:number)=>this.soundFeedback(frequency),
       award:()=>{
         if(this.secretRoomSolved)return;
         this.secretRoomSolved=true;
@@ -1014,7 +1020,7 @@ class LevelScene extends Phaser.Scene{
       this.setGameplayPaused(false);
       this.input.enabled=true;
       if(this.input.keyboard)this.input.keyboard.enabled=true;
-      touchControls.attach(()=>this.togglePause());
+      touchControls.attach(()=>this.togglePause(),()=>this.returnToMenu());
     };
     if(!portal){
       body.reset(site.entrance-44,ROOM_LAND_Y);

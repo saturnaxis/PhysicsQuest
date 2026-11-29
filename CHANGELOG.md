@@ -6,6 +6,13 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.27
+
+- Grouped the safe-area touch Pause and Menu buttons; hid the duplicate canvas menu on touch layouts and made Menu return from secret rooms to their expedition.
+- Planet Archive now has two scannable holographic radius specimens, a solid divider, an unsolved energy gate, and a visible return pad on the larger-world dead end.
+- Pasta Cavern now offers Gnocchi, Spaghetti, and Lasagna stomp choices, a scannable flat-slot blueprint, distinct feedback for wrong shapes, and a sequential solid slab bridge for the correct answer.
+- Redrew secret rooms with continuous 2× pixel-grid scenery, compact headers, parallax windows and rock layers, bulkhead hatches, pixel warp arches, and grounded avatar walk cycles. Optional effects honor reduced motion.
+
 ## 0.6.26
 
 - Piloted two longer secret rooms. Planet Archive uses a branching jump route based on planet radius. Pasta Cavern lets players place a flat sheet, then cross the bridge they built to unlock the portal.

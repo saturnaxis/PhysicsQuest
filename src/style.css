@@ -28,15 +28,16 @@
   right: calc(var(--thumb-inset) + clamp(10px, 2vw, 20px));
   gap: 10px;
 }
-.touch-layout #touch-controls [data-control="pause"] {
+.touch-layout #touch-controls .top-actions {
   position: absolute;
+  display: flex;
+  gap: 8px;
   top: 8px;
-  right: calc(100px + max(0px, (100% - (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9) / 2));
-  min-width: 76px;
+  right: 12px;
 }
+.touch-layout #touch-controls .top-actions button { min-width: 48px; min-height: 48px; }
 @media (max-width: 480px) {
   .touch-layout #touch-controls:not([hidden]) { --thumb-inset: 34px; }
-  .touch-layout #touch-controls [data-control="pause"] { right: 86px; }
 }
 .touch-layout #touch-controls button {
   min-width: 48px;

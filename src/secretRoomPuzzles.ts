@@ -34,9 +34,9 @@ export const roomPuzzles: Readonly<Record<string, RoomPuzzle>> = {
   'NS-1': {
     title: 'Pasta Cavern',
     climb: [[199,490,84],[358,404,95],[207,302,100]],
-    switches: [[655,551],[854,497]],
-    clue: 'The bridge slot is wide and flat.',
-    stages: [{task:'Jump onto the piece that fits the flat slot.', pads:['Round lump','Flat sheet'], answer:1, hint:'A flat sheet covers the gap.'}],
+    switches: [[650,551],[830,551],[1010,551]],
+    clue: 'Scan the wide, flat bridge slot.',
+    stages: [{task:'Jump onto the piece that fits the flat slot.', pads:['Gnocchi','Spaghetti','Lasagna'], answer:2, hint:'A flat sheet covers the gap.'}],
     complete: 'Bridge fitted. Sheets are one proposed shape of nuclear matter.',
   },
   'NS-2': {
@@ -86,4 +86,23 @@ export const roomPuzzles: Readonly<Record<string, RoomPuzzle>> = {
 
 export function isStomp(jumped: boolean, velocityY: number, feet: number, padTop: number) {
   return jumped && velocityY > 90 && feet >= padTop && feet <= padTop + 20;
+}
+
+// Shared geometry makes route constraints explicit and regression-testable.
+export const ARCHIVE_DIVIDER = { x:1365, y:430, width:40, height:290 } as const;
+export const ARCHIVE_GATE = { x:1520, y:0, width:16, height:720 } as const;
+export const ARCHIVE_LEDGE_LAYOUT = [
+  [273,512,136],[427,446,124],[555,474,134],
+  [726,377,128],[905,340,132],[1088,364,136],[1270,376,132],
+  [732,535,142],[918,523,136],[1100,540,134],[1280,542,126],[1437,445,142],
+] as const;
+export const ROOM_SCAN_MS=6000;
+export const PASTA_FEEDBACK = ['Lumps roll through the flat slot!', 'Thin rods leave gaps in a wide flat slot!'] as const;
+
+export function archiveRouteContact(x:number,feet:number,upperRoute:boolean) {
+  if(x>660&&x<1190&&feet>500)return { upperRoute:false, action:'none' as const };
+  if(x>660&&x<1156&&feet<400)return { upperRoute:true, action:'none' as const };
+  if(x>1215&&x<1340&&Math.abs(feet-542)<=5)return { upperRoute:false, action:'return' as const };
+  if(upperRoute&&x>1215&&x<1340&&Math.abs(feet-376)<=4)return { upperRoute:true, action:'solve' as const };
+  return { upperRoute, action:'none' as const };
 }

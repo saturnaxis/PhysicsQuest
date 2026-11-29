@@ -1,7 +1,8 @@
-type Control = 'left' | 'right' | 'pause' | 'scan' | 'jump';
+type Control = 'left' | 'right' | 'pause' | 'menu' | 'scan' | 'jump';
 
 const panel = document.querySelector<HTMLDivElement>('#touch-controls')!;
 const pauseButton = panel.querySelector<HTMLButtonElement>('[data-control="pause"]')!;
+const menuButton = panel.querySelector<HTMLButtonElement>('[data-control="menu"]')!;
 const scanButton = panel.querySelector<HTMLButtonElement>('[data-control="scan"]')!;
 const touchPointer = matchMedia('(any-pointer: coarse)');
 const enableTouchLayout = () => document.documentElement.classList.add('touch-layout');
@@ -16,6 +17,7 @@ window.addEventListener('pointerdown', event => {
 const held = new Map<number, Control>();
 const pressed = new Set<Control>();
 let pause: (() => void) | undefined;
+let menu: (() => void) | undefined;
 
 function clear() {
   held.clear();
@@ -29,6 +31,10 @@ for (const button of panel.querySelectorAll<HTMLButtonElement>('button')) {
     event.preventDefault();
     if (control === 'pause') {
       pause?.();
+      return;
+    }
+    if (control === 'menu') {
+      menu?.();
       return;
     }
     held.set(event.pointerId, control);
@@ -54,12 +60,15 @@ document.addEventListener('visibilitychange', () => {
 });
 
 export const touchControls = {
-  attach(togglePause: () => void) {
+  attach(togglePause: () => void, openMenu: () => void, menuLabel = 'Main menu') {
     pause = togglePause;
+    menu = openMenu;
+    menuButton.setAttribute('aria-label', menuLabel);
     this.show(true);
   },
   detach() {
     pause = undefined;
+    menu = undefined;
     this.setEnter(false);
     this.show(false);
   },

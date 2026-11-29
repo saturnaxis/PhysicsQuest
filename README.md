@@ -19,7 +19,7 @@ Open the GitHub Pages address shown under **Settings → Pages**. Select a resea
 | Toggle the research scanner | E | X | **Scan** |
 | Open the Discovery Journal (main menu) | J | — | **Discovery Journal** |
 | Pause or resume | P | | **Pause** or **Resume** on touchscreens |
-| Return to the menu | Esc or Q | B | **MAIN MENU** |
+| Return to the menu | Esc or Q | B | **Menu** on touchscreens, **MAIN MENU** on desktop |
 | Restart the level | R | | **Play again** on the results card |
 | Toggle full screen | F during a level | | **Full screen** on the main menu, where supported |
 | Change avatar on the menu | C | X | Select a portrait |
@@ -39,7 +39,7 @@ Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the sam
 - **Replay.** A successful finish advances the saved layout for that level. Eligible ledges, paired samples, power-ups, and hazards can move on the next run. Scanner glints lead to different nearby approaches on replays. Checkpoints, major routes, research stations, and the transit platforms stay in place.
 - **Research labs and scoring.** Optional labs in EXO-2, CM-1, and CM-2 award 750 points for interpreting evidence. In a lab dialog, move the highlight with the arrow keys and press E to confirm. The smaller time bonus excludes pauses and lab popups. Mission recaps use the samples collected that run. Browse per-level top fives with the score panel arrows (H on keyboard), and use Show legacy scores (L) to see earlier records.
 
-- **Secret research rooms.** Each expedition hides a hatch in its scenery. Scan nearby for a clue, then approach and press **Enter** (E on keyboard or X on gamepad). Climb to the glowing field note, then jump and land on the switch that matches the clue. Most rooms have two choices per step. Planet Archive uses branching jump routes, and Pasta Cavern lets you build and cross a bridge. Solving earns 750 points and opens a walk-in sky portal roughly one-fifth of the level ahead. Return to the hatch and press **Leave**, E, or X to go back to the same spot. Escape or gamepad B also returns to the entrance.
+- **Secret research rooms.** Each expedition hides a hatch in its scenery. Scan nearby for a clue, then approach and press **Enter** (E on keyboard or X on gamepad). Climb to the glowing field note, then jump and land on the switch that matches the clue. Most rooms have two choices per step. Planet Archive offers two holographic planets: use **Scan** to compare their radii for six seconds, then take the upper route for the smaller world. The lower route ends at a return pad, and the exit gate opens only after the correct route. Pasta Cavern lets you scan the bridge socket, then stomp Gnocchi, Spaghetti, or Lasagna. Only the flat Lasagna slabs form a continuous bridge; cross it to unlock the sky portal. Solving earns 750 points and opens a walk-in sky portal roughly one-fifth of the level ahead. Return to the hatch and press **Leave**, E, or X to go back to the same spot. Escape, Q, gamepad B, or the touch **Menu** button also returns to the entrance.
 
 ## Research areas
 
