@@ -6,6 +6,11 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.09
+
+- Refine the new Easter eggs so they read more clearly in-game: the neutron-star pasta joke is now shown as a face-on pasta moon, the tiny lighthouse sits directly on the base platform, the condensed-matter sky pattern becomes a molecule-style Leo constellation, the device Easter egg becomes a small OLED display, and the Physics Education spherical cow now more closely echoes the SPS-style reference sticker.
+- Update the matching Discovery Journal text so the Easter-egg explanations better match the revised artwork.
+
 ## 0.7.08
 
 - Add one scan-revealed Easter egg to each main expedition, with a matching Discovery Journal entry. The set includes a drifting Voyager probe, a tiny alien observer, an Italian pasta plate, a miniature lighthouse, a lion-shaped molecular arrangement, a thin-film test bench, a spherical cow with a lion mane, and a chalkboard that flips from Newton’s gravity law to Einstein’s field equation while the scanner is active.

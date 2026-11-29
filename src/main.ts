@@ -644,72 +644,89 @@ class LevelScene extends Phaser.Scene{
   }
 
   private createPastaPlateEgg(){
-    const c=this.add.container(8180,544).setDepth(3);
+    const c=this.add.container(8160,506).setDepth(-2);
     const g=this.add.graphics();
-    g.fillStyle(0xe8eef8).fillEllipse(0,0,42,18).lineStyle(3,0x1c1731,1).strokeEllipse(0,0,42,18);
-    g.fillStyle(0xf7c769).fillEllipse(0,-1,24,8);
-    for(const dx of [-8,-4,0,4,8])g.lineBetween(dx-3,-2,dx+3,2);
-    g.fillStyle(0xcc534b).fillCircle(-5,-1,2).fillCircle(2,1,2).fillCircle(6,-2,2);
+    g.lineStyle(3,0x1c1731,1);
+    g.fillStyle(0xd4d9e4,.82).fillCircle(0,0,28).strokeCircle(0,0,28);
+    g.fillStyle(0xb9c0cf,.55).fillCircle(-10,-9,5).fillCircle(11,-6,4).fillCircle(-6,13,4).fillCircle(12,11,3);
+    g.fillStyle(0xeef3fb).fillCircle(0,0,14).strokeCircle(0,0,14);
+    g.lineStyle(2,0xf7c769,1);
+    for(const pts of [[-7,-2,-1,2,5,-1],[ -8,3,-2,0,7,3 ],[ -5,-6,0,-3,6,-6 ],[ -3,6,3,9,8,6 ]])g.strokePoints([{x:pts[0],y:pts[1]},{x:pts[2],y:pts[3]},{x:pts[4],y:pts[5]}],false,false);
+    g.fillStyle(0xcc534b).fillCircle(-4,-1,2).fillCircle(3,1,2).fillCircle(5,-5,2).fillCircle(-2,6,2);
+    g.fillStyle(0x63a85c).fillCircle(1,-4,1.5).fillCircle(-6,4,1.5);
     c.add(g);
-    this.registerEasterEgg({key:'pastaPlate',x:8180,radius:300,discovered:false});
+    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,angle:{from:-2,to:2},duration:3600,yoyo:true,repeat:-1,ease:'Sine.InOut'});
+    this.registerEasterEgg({key:'pastaPlate',x:8160,radius:300,discovered:false});
   }
 
   private createLighthouseEgg(){
-    const tower=this.add.container(1880,504).setDepth(3);
+    const tower=this.add.container(1886,548).setDepth(3);
     const g=this.add.graphics();
     g.lineStyle(3,0x1c1731,1);
-    g.fillStyle(0x9ec0df).fillRect(-10,-34,20,34).strokeRect(-10,-34,20,34);
-    g.fillStyle(0xd95a52).fillRect(-12,-18,24,6).fillRect(-12,-30,24,6);
-    g.fillStyle(0xffe6a6).fillRect(-8,-48,16,14).strokeRect(-8,-48,16,14);
-    g.fillStyle(0x5b4d78).fillTriangle(-12,-48,12,-48,0,-62);
-    g.fillStyle(0x24355a).fillRect(-16,0,32,10);
+    g.fillStyle(0x2b3658).fillRect(-22,12,44,10).strokeRect(-22,12,44,10);
+    g.fillStyle(0x9ec0df).fillRect(-9,-32,18,44).strokeRect(-9,-32,18,44);
+    g.fillStyle(0xd95a52).fillRect(-11,-20,22,6).fillRect(-11,-8,22,6).fillRect(-11,4,22,6);
+    g.fillStyle(0xffe6a6).fillRect(-7,-46,14,14).strokeRect(-7,-46,14,14);
+    g.fillStyle(0x5b4d78).fillTriangle(-10,-46,10,-46,0,-58);
+    g.fillStyle(0x24355a).fillRect(-13,10,26,6);
     tower.add(g);
-    const beam=this.add.triangle(1890,458,0,0,82,-18,82,18,0xfff4b0,.22).setOrigin(0,.5).setDepth(2);
-    if(!this.reducedArtMotion.matches)this.tweens.add({targets:beam,angle:{from:-14,to:14},duration:1700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
+    const beam=this.add.triangle(1896,500,0,0,72,-14,72,14,0xfff4b0,.2).setOrigin(0,.5).setDepth(2);
+    if(!this.reducedArtMotion.matches)this.tweens.add({targets:beam,angle:{from:-10,to:10},duration:1900,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     this.registerEasterEgg({
-      key:'tinyLighthouse',x:1880,radius:330,discovered:false,
-      update:(_scene,active,near)=>beam.setAlpha(active&&near ? .34 : .18),
+      key:'tinyLighthouse',x:1886,radius:330,discovered:false,
+      update:(_scene,active,near)=>beam.setAlpha(active&&near ? .30 : .16),
     });
   }
 
   private createLionMoleculeEgg(){
     const g=this.add.graphics().setDepth(1);
-    const ox=1420,oy=238;
-    const nodes:[[number,number],...Array<[number,number]>]=[[0,0],[28,-24],[64,-28],[96,-12],[104,18],[82,42],[46,52],[10,46],[-16,20],[-30,-10],[22,-6],[60,2],[18,28],[58,28],[86,-42],[112,-58]];
-    const links:[[number,number],...Array<[number,number]>]=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[10,11],[12,13],[3,14],[14,15]];
-    g.fillStyle(0x0d2d29,.75).fillRoundedRect(ox-58,oy-62,190,138,18);
-    g.lineStyle(4,0x1c1731,.9).strokeRoundedRect(ox-58,oy-62,190,138,18);
+    const ox=1450,oy=248;
+    const nodes:[[number,number],...Array<[number,number]>]=[[0,0],[22,-24],[48,-30],[72,-20],[79,0],[58,12],[42,32],[88,18],[118,26],[150,40],[178,54],[164,82],[132,92],[120,64]];
+    const links:[[number,number],...Array<[number,number]>]=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[3,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13]];
+    g.fillStyle(0x102b34,.8).fillRoundedRect(ox-64,oy-58,264,138,18);
+    g.lineStyle(4,0x1c1731,.95).strokeRoundedRect(ox-64,oy-58,264,138,18);
+    g.fillStyle(0x7be4b1).fillRect(ox-46,oy-42,36,10);
+    const label=this.add.text(ox-28,oy-37,'LEO',{fontFamily:RETRO_FONT,fontSize:'12px',fontStyle:'900',color:'#07152f'}).setDepth(2).setOrigin(.5);
     g.lineStyle(4,0x7be4b1,.85);
     for(const [a,b] of links){const [ax,ay]=nodes[a],[bx,by]=nodes[b];g.lineBetween(ox+ax,oy+ay,ox+bx,oy+by);}
-    for(const [x,y] of nodes){g.fillStyle(0xa8ffd1).fillCircle(ox+x,oy+y,8).lineStyle(3,0x1c1731,1).strokeCircle(ox+x,oy+y,8);}
-    this.registerEasterEgg({key:'lionMolecule',x:1490,radius:360,discovered:false});
+    for(const [x,y] of nodes){g.fillStyle(0xb9ffe0).fillCircle(ox+x,oy+y,7).lineStyle(3,0x1c1731,1).strokeCircle(ox+x,oy+y,7);}
+    label.setData('eggDecor',true);
+    this.registerEasterEgg({key:'lionMolecule',x:1510,radius:360,discovered:false});
   }
 
   private createThinFilmEgg(){
-    const c=this.add.container(7840,492).setDepth(2);
+    const c=this.add.container(7850,528).setDepth(3);
     const g=this.add.graphics();
     g.lineStyle(3,0x1c1731,1);
-    g.fillStyle(0x243b53).fillRect(-52,22,104,12).strokeRect(-52,22,104,12);
-    g.fillStyle(0x7ce9ff).fillRect(-34,10,68,10).strokeRect(-34,10,68,10);
-    g.fillStyle(0xff8bcf).fillRect(-32,12,64,6);
-    g.fillStyle(0xc7d8f1).fillRect(26,-12,10,34).strokeRect(26,-12,10,34).fillRect(6,-20,30,8).strokeRect(6,-20,30,8);
-    g.lineBetween(6,-16,-4,-4).lineBetween(-4,-4,-10,6);
-    g.fillStyle(0xffd166).fillCircle(-11,7,4).strokeCircle(-11,7,4);
+    g.fillStyle(0x30415b).fillRect(-54,14,108,12).strokeRect(-54,14,108,12);
+    g.fillStyle(0x42506f).fillRect(-6,-6,12,20).strokeRect(-6,-6,12,20);
+    g.fillStyle(0x17283f).fillRoundedRect(-38,-44,76,42,8).strokeRoundedRect(-38,-44,76,42,8);
+    g.fillStyle(0x0b1327).fillRect(-30,-36,60,26);
+    g.lineStyle(2,0x5ce1e6,.8).strokeRect(-30,-36,60,26);
+    g.fillStyle(0x9cf4ff).fillCircle(-18,-23,4).fillCircle(-6,-23,4);
+    g.fillStyle(0xff6fb4).fillCircle(6,-23,4).fillCircle(18,-23,4);
+    g.fillStyle(0x84ffb6).fillRect(-19,-16,38,3).fillRect(-10,-27,3,14).fillRect(9,-27,3,14);
+    g.fillStyle(0xffd166).fillRect(-23,-33,7,4).fillRect(16,-33,7,4);
     c.add(g);
-    this.registerEasterEgg({key:'thinFilm',x:7840,radius:340,discovered:false});
+    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,alpha:{from:.92,to:1},duration:900,yoyo:true,repeat:-1,ease:'Sine.InOut'});
+    this.registerEasterEgg({key:'thinFilm',x:7850,radius:340,discovered:false});
   }
 
   private createSphericalCowEgg(){
-    const c=this.add.container(3220,516).setDepth(3);
+    const c=this.add.container(3220,514).setDepth(3);
     const g=this.add.graphics();
     g.lineStyle(3,0x1c1731,1);
-    g.fillStyle(0xf1f1f3).fillCircle(0,0,22).strokeCircle(0,0,22);
-    g.fillStyle(0xdba85d).fillCircle(0,-4,14);
-    g.fillStyle(0x1c1731).fillCircle(-7,-2,2).fillCircle(7,-2,2).fillRect(-12,19,4,10).fillRect(-4,19,4,10).fillRect(4,19,4,10).fillRect(12,19,4,10);
-    g.fillStyle(0xf0d7bf).fillEllipse(0,6,18,10);
-    g.lineBetween(18,-12,28,-20).lineBetween(18,12,28,20);
-    g.lineBetween(-10,-18,-14,-26).lineBetween(10,-18,14,-26);
-    c.add(g);
+    g.fillStyle(0xf7f7f7).fillCircle(0,0,24).strokeCircle(0,0,24);
+    g.fillStyle(0x111111).fillEllipse(-8,-8,12,10).fillEllipse(9,-6,12,9).fillEllipse(2,8,18,12);
+    g.fillStyle(0xefdcc8).fillEllipse(-19,-7,18,16).strokeEllipse(-19,-7,18,16);
+    g.fillStyle(0x1c1731).fillCircle(-22,-9,2).fillCircle(-16,-9,2);
+    g.lineBetween(-10,-18,-5,-28).lineBetween(-26,-18,-31,-28);
+    g.fillStyle(0xd89d52).fillCircle(-21,-23,6).fillCircle(-13,-21,5).fillCircle(-28,-20,5);
+    g.fillStyle(0x1c1731).fillRect(-13,19,4,10).fillRect(-2,20,4,10).fillRect(8,18,4,10).fillRect(17,17,4,10);
+    g.lineBetween(21,6,31,15);
+    g.fillStyle(0x2a1b11).fillRoundedRect(-4,-3,18,14,6);
+    const t=this.add.text(5,1,'SPS',{fontFamily:RETRO_FONT,fontSize:'10px',fontStyle:'900',color:'#ffffff'}).setOrigin(.5).setDepth(4);
+    c.add(g);c.add(t);
     if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,x:c.x+14,duration:1400,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     this.registerEasterEgg({key:'sphericalCow',x:3220,radius:320,discovered:false});
   }
