@@ -62,22 +62,17 @@ export const roomPuzzles: Readonly<Record<string, RoomPuzzle>> = {
   },
   'PER-1': {
     title: 'Graph Track',
-    climb: [[233,501,149],[432,397,117],[613,298,130]],
-    switches: [[798,475],[990,551]],
-    clue: 'The target position graph is flat. The cart stays in one place.',
-    stages: [{task:'Jump onto the switch that matches the graph.', pads:['Wait','Move'], answer:0, hint:'A flat position graph means the cart waits.'}],
-    complete: 'Trace matched. The cart stayed still.',
+    climb: [], switches: [],
+    clue: 'Step onto START to record your motion. Follow the rising, flat, rising graph.',
+    stages: [{task:'Be the graph: walk, stop, walk.', pads:[], answer:-1, hint:'A rising position graph means move right; a flat graph means stop.'}],
+    complete: 'Trace matched! Rising position means moving right; a flat line means staying still.',
   },
   'PER-2': {
     title: 'Fair Test Room',
-    climb: [[217,496,114],[368,388,104],[507,337,125]],
-    switches: [[729,551],[930,490]],
-    clue: 'Trial A used a gentle ramp and Cart A. Change only the ramp.',
-    stages: [
-      {task:'Choose a steeper ramp.', pads:['Steep ramp','Gentle ramp'], answer:0, hint:'The ramp is the part you want to change.'},
-      {task:'Use the SAME cart as trial A.', pads:['Cart B','Cart A'], answer:1, hint:'The trial card shows Cart A.'},
-    ],
-    complete: 'Fair test ready. Only the ramp changed.',
+    climb: [], switches: [[760,551],[980,551],[1220,551]],
+    clue: 'Stomp RAMP or CART to change Trial B, then LAUNCH both carts.',
+    stages: [{task:'Test a STEEPER ramp — make Trial B a fair test!', pads:['RAMP','CART','LAUNCH!'], answer:2, hint:'Change only ramp steepness. Keep the cart the same.'}],
+    complete: 'Fair test! Only ramp steepness changed.',
   },
 };
 
@@ -173,3 +168,41 @@ export function solarChargeStep(fieldDir:SolarField,trapCleared:boolean):{holeTa
 }
 export type SolarPhase = 'idle'|'moving'|SolarOutcome;
 export function solarCanRelease(phase:SolarPhase):boolean {return phase==='trapped';}
+
+export const GRAPH_SEGMENT_MS=2000;
+export const GRAPH_DURATION_MS=6000;
+export const GRAPH_START_X=500;
+export const GRAPH_START_TOP=551;
+export const GRAPH_TARGET=[{t:0,x:500},{t:2000,x:920},{t:4000,x:920},{t:6000,x:1340}] as const;
+export type GraphPoint={t:number;x:number};
+export function evaluateGraphSegments(seg1Dx:number,seg2Span:number,seg3Dx:number):{passed:[boolean,boolean,boolean];solved:boolean;hint:string} {
+  const passed:[boolean,boolean,boolean]=[seg1Dx>=180,seg2Span<=110,seg3Dx>=180];
+  const solved=passed.every(Boolean);
+  return {passed,solved,hint:solved?'Trace matched!':!passed[1]?'Stay still during the flat middle line!':'Walk right on the rising slopes!'};
+}
+// Interpolate at exact phase boundaries; include all intermediate samples in the hold span.
+export function graphSegmentStats(points:readonly GraphPoint[]):[number,number,number] {
+  if(!points.length)return [0,0,0];
+  const at=(t:number)=>{
+    if(t<=points[0].t)return points[0].x;
+    for(let i=1;i<points.length;i++)if(points[i].t>=t){const a=points[i-1],b=points[i];return a.x+(b.x-a.x)*(t-a.t)/Math.max(1,b.t-a.t);}
+    return points[points.length-1].x;
+  };
+  const x0=at(0),x2=at(2000),x4=at(4000),x6=at(6000);
+  const middle=[x2,x4,...points.filter(p=>p.t>2000&&p.t<4000).map(p=>p.x)];
+  return [x2-x0,Math.max(...middle)-Math.min(...middle),x6-x4];
+}
+export type FairRamp='gentle'|'steep';
+export type FairCart='light'|'heavy';
+export function evaluateFairTest(ramp:FairRamp,cart:FairCart):{solved:boolean;changedCount:number;message:string} {
+  const changedCount=Number(ramp==='steep')+Number(cart==='heavy');
+  if(changedCount===0)return {solved:false,changedCount,message:'Both setups are identical! Change ONLY the ramp.'};
+  if(changedCount===2)return {solved:false,changedCount,message:'Two things changed (ramp + cart)! Change only ONE variable.'};
+  if(cart==='heavy')return {solved:false,changedCount,message:'That tests cart weight — we want to test a STEEPER ramp!'};
+  return {solved:true,changedCount,message:'Fair test! Only ramp steepness changed.'};
+}
+// Ideal model: mass does not change acceleration on the same ramp.
+export function fairCartProgress(ramp:FairRamp,elapsed:number):number {
+  const t=Math.max(0,Math.min(1,elapsed/(ramp==='steep'?620:900)));
+  return t*t;
+}

@@ -3,8 +3,8 @@ import { GAME_HEIGHT, GAME_WIDTH, PLAYER_SPEED } from './gameData';
 import { JumpControl } from './jumpControl';
 import { toggleFullscreen } from './fullscreen';
 import { biomeFor } from './gameArt';
-import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawStackingPit, drawGnocchiParticle, drawSpaghettiRod, drawLasagnaSheet, drawPastaScannerOverlay, makeRoomTextures, drawRelayPlatform, drawRelaySpring, drawRelayCadence, drawVortexDial, drawVortexColumn, drawVortexBalcony, drawHexRingPlatform, drawMoleculeBond, drawMoleculeElectrode, drawSolarConduit, type SolarArtState } from './secretRoomArt';
-import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase, MOLECULE_COLS, MOLECULE_ROWS, CONJUGATED_CHAIN, MOLECULE_WIDTH, MOLECULE_DRAIN, isConjugatedRing, moleculeCanSolve, moleculeDrainReady, moleculeDefectPhase, solarChargeStep, solarCanRelease, type MoleculePhase, type SolarField } from './secretRoomPuzzles';
+import { drawRoomBackdrop, drawRoomParallax, drawHeader, drawSwitchSymbol, drawPlanetPedestal, drawRadiusRuler, drawStackingPit, drawGnocchiParticle, drawSpaghettiRod, drawLasagnaSheet, drawPastaScannerOverlay, makeRoomTextures, drawRelayPlatform, drawRelaySpring, drawRelayCadence, drawVortexDial, drawVortexColumn, drawVortexBalcony, drawHexRingPlatform, drawMoleculeBond, drawMoleculeElectrode, drawSolarConduit, drawGraphChalkboard, drawGraphTrack, drawRampBay, drawFairTestBadges, type SolarArtState } from './secretRoomArt';
+import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYOUT, ROOM_SCAN_MS, PASTA_FEEDBACK, archiveRouteContact, RELAY_PERIOD_MS, RELAY_ROW_X, RELAY_UPPER_TOP, RELAY_LOWER_TOP, RELAY_PLATFORM_WIDTH, RELAY_LOCK, RELAY_SPRINGS, RELAY_GATE_X, relayPhaseForMotion, relayLockReady, VORTEX_BALCONY_TOP, VORTEX_BALCONY_LEFT, vortexColumns, vortexCanSolve, type TransitPhase, MOLECULE_COLS, MOLECULE_ROWS, CONJUGATED_CHAIN, MOLECULE_WIDTH, MOLECULE_DRAIN, isConjugatedRing, moleculeCanSolve, moleculeDrainReady, moleculeDefectPhase, solarChargeStep, solarCanRelease, type MoleculePhase, type SolarField, GRAPH_DURATION_MS, GRAPH_SEGMENT_MS, GRAPH_START_X, GRAPH_START_TOP, GRAPH_TARGET, graphSegmentStats, evaluateGraphSegments, evaluateFairTest, fairCartProgress, type GraphPoint, type FairRamp, type FairCart } from './secretRoomPuzzles';
 import { PASTA_PIT, PASTA_SHAPES, pastaLayout, pastaOutcome, canStartPasta, canCompletePasta, type PastaShape, type PastaState } from './pastaStack';
 import { touchControls } from './touchControls';
 
@@ -88,6 +88,24 @@ export class SecretRoomScene extends Phaser.Scene {
   private solarLabels: Phaser.GameObjects.Text[]=[];
   private solar: SolarArtState={phase:'idle',field:1,holeX:944,electronX:976,trapCleared:false};
   private solarFeedback='';
+  private graphArt?: Phaser.GameObjects.Graphics;
+  private graphLabels: Phaser.GameObjects.Text[]=[];
+  private graphRecording=false;
+  private graphElapsed=0;
+  private graphSamples: GraphPoint[]=[];
+  private graphTrace: GraphPoint[]=[];
+  private graphLamps: [boolean,boolean,boolean]=[false,false,false];
+  private graphLastDraw=0;
+  private graphOnStart=false;
+  private graphFeedback='';
+  private fairArt?: Phaser.GameObjects.Graphics;
+  private fairLabels: Phaser.GameObjects.Text[]=[];
+  private fairRamp: FairRamp='steep';
+  private fairCart: FairCart='heavy';
+  private fairRunning=false;
+  private fairElapsed=0;
+  private fairLastDraw=0;
+  private fairFeedback='';
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   private get archive() { return this.room.level === 'EXO-1'; }
@@ -96,7 +114,9 @@ export class SecretRoomScene extends Phaser.Scene {
   private get vortex() { return this.room.level === 'NS-2'; }
   private get workshop() { return this.room.level === 'CM-1'; }
   private get solarBay() { return this.room.level === 'CM-2'; }
-  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex || this.workshop || this.solarBay; }
+  private get graphTrack() { return this.room.level === 'PER-1'; }
+  private get fairTest() { return this.room.level === 'PER-2'; }
+  private get pilot() { return this.archive || this.cavern || this.relay || this.vortex || this.workshop || this.solarBay || this.graphTrack || this.fairTest; }
   paused = false;
   private jump = new JumpControl();
   private jumpPressed = false;
@@ -114,6 +134,8 @@ export class SecretRoomScene extends Phaser.Scene {
     this.fastSpin=room.completed;this.vortexArt=undefined;this.vortexDial=undefined;this.vortexDialLabel=undefined;this.vortexScanLabel=undefined;this.vortexGate=undefined;this.vortexColumnX=undefined;this.wideArtFrame=-1;
     this.moleculeRings=[];this.moleculeLit.clear();this.moleculeArt=undefined;this.moleculeLastContact='';this.moleculeFromChain=false;this.moleculeElapsed=0;this.moleculeSpringCooldown=0;this.moleculeWave=0;
     this.solarArt=undefined;this.solarLabels=[];this.solar={phase:room.completed?'docked':'idle',field:room.completed?-1:1,holeX:room.completed?490:944,electronX:room.completed?1430:976,trapCleared:room.completed};this.solarFeedback='';
+    this.graphArt=undefined;this.graphLabels=[];this.graphRecording=false;this.graphElapsed=room.completed?GRAPH_DURATION_MS:0;this.graphSamples=[];this.graphTrace=room.completed?GRAPH_TARGET.map(p=>({...p})):[];this.graphLamps=[room.completed,room.completed,room.completed];this.graphLastDraw=0;this.graphOnStart=false;this.graphFeedback='';
+    this.fairArt=undefined;this.fairLabels=[];this.fairRamp='steep';this.fairCart=room.completed?'light':'heavy';this.fairRunning=false;this.fairElapsed=room.completed?900:0;this.fairLastDraw=0;this.fairFeedback='';
     this.stage = 0;
     this.bridgeBuilding=false;
     this.pastaState=room.completed?'completed':'idle';
@@ -129,7 +151,7 @@ export class SecretRoomScene extends Phaser.Scene {
     this.drips=undefined;
     this.time.paused=false;
     this.bridgeReady=room.completed;
-    this.hasClue = room.completed || this.relay || this.vortex || this.workshop || this.solarBay;
+    this.hasClue = room.completed || this.relay || this.vortex || this.workshop || this.solarBay || this.graphTrack || this.fairTest;
     this.solved = room.completed;
     this.leaving = false;
     this.paused = false;
@@ -202,7 +224,10 @@ export class SecretRoomScene extends Phaser.Scene {
     if(this.workshop)this.createWorkshop();
     if(this.solarBay){for(const [x,top,width] of puzzle.climb)this.oneWayPlatform(x,top,width);this.createSolarBay();}
 
-    if(!this.relay&&!this.vortex&&!this.workshop&&!this.solarBay){
+    if(this.graphTrack)this.createGraphTrack();
+    if(this.fairTest)this.createFairTest();
+
+    if(!this.relay&&!this.vortex&&!this.workshop&&!this.solarBay&&!this.graphTrack&&!this.fairTest){
     const [deskX,deskTop]=puzzle.climb[puzzle.climb.length-1];
     const deskY=deskTop-44;
     const paper=this.add.graphics({x:deskX,y:deskY});
@@ -224,7 +249,7 @@ export class SecretRoomScene extends Phaser.Scene {
     });
 
     }
-    this.pads=(this.archive||this.relay||this.workshop?[]:puzzle.switches).map(([x,surface],index)=>{
+    this.pads=(this.archive||this.relay||this.workshop||this.graphTrack?[]:puzzle.switches).map(([x,surface],index)=>{
       // Solid ledges below each sensor give the player a stable spot to jump again.
       const stand=this.add.image(x,surface+22,`ledge-${biome}`).setDisplaySize(140,22);
       terrain.add(stand);
@@ -546,6 +571,115 @@ export class SecretRoomScene extends Phaser.Scene {
     this.moveSolarCharges(490,1430,480,()=>{this.solar.phase=solarChargeStep(-1,true).state;this.cameras.main.setFollowOffset(-190,0);this.solarFeedback='';this.renderSolarBay();this.solvePilot();});
   }
 
+  private createGraphTrack(){
+    this.graphArt=this.add.graphics().setDepth(3);
+    this.oneWayPlatform(GRAPH_START_X,GRAPH_START_TOP,100,14);
+    const start=this.add.graphics().setDepth(4);
+    start.fillStyle(0x1c1731).fillRect(450,550,100,16).fillStyle(0x79dfe4).fillRect(454,552,92,6).fillStyle(0x3e8293).fillRect(454,558,92,6);
+    this.text(500,516,'START','#d8f9f6',20).setStroke('#1c1731',4);
+    this.text(500,620,'START SENSOR','#a9e3e6',15).setStroke('#1c1731',4);
+    for(let i=0;i<4;i++)this.text(460+i*300,607,`${i*2} m`,'#d7e4da',16).setStroke('#1c1731',3);
+    this.text(495,191,'x (m)','#bcdce0',16).setDepth(4);this.text(1340,368,'t (s)','#bcdce0',14).setDepth(4);
+    for(let i=0;i<=3;i++){this.text(520+i*800/3,368,`${i*2}`,'#c5dce1',15).setDepth(4);this.text(492,350-i*146/3,`${i*2}`,'#c5dce1',14).setDepth(4);}
+    for(let i=0;i<3;i++)this.text(520+(i+.5)*800/3,166,`${i+1}`,'#fff4db',16).setDepth(4).setStroke('#1c1731',3);
+    this.text(700,408,'CYAN: TARGET','#8debf0',17).setStroke('#1c1731',4);this.text(1120,408,'GOLD: YOUR MOTION','#ffda8c',17).setStroke('#1c1731',4);
+    this.graphLabels=[...['RISING = MOVE','FLAT = STOP','RISING = MOVE'].map((v,i)=>this.text(520+(i+.5)*800/3,195,v,'#d3f8f7',15)),...['WALK →','HOLD STILL','WALK →'].map((v,i)=>this.text([660,920,1180][i],548,v,'#d3f8f7',17))];
+    this.graphLabels.forEach(l=>l.setDepth(7).setStroke('#1c1731',4).setVisible(false));
+    this.createCMGate();this.renderGraphTrack();
+  }
+
+  private renderGraphTrack(){
+    if(!this.graphArt)return;
+    const scanned=Boolean(this.scanOverlay?.visible);
+    this.graphArt.clear();drawGraphChalkboard(this.graphArt,GRAPH_TARGET,this.graphTrace,this.graphElapsed/GRAPH_DURATION_MS,this.graphLamps,scanned,this.room.accent);drawGraphTrack(this.graphArt,scanned);
+    this.graphLabels.forEach(l=>l.setVisible(scanned));
+  }
+
+  private beginGraphTrace(){
+    this.graphRecording=true;this.graphElapsed=0;this.graphSamples=[{t:0,x:this.player.x}];this.graphTrace=[{...this.graphSamples[0]}];this.graphLamps=[false,false,false];this.graphLastDraw=0;this.graphFeedback='Walk right for two seconds!';
+    this.player.setMaxVelocity(220,900);this.room.cue(560);this.renderGraphTrack();this.refresh();
+  }
+
+  private updateGraphTrack(delta:number){
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    const grounded=(body.blocked.down||body.touching.down)&&body.velocity.y>=0;
+    const onStart=Math.abs(this.player.x-GRAPH_START_X)<=24&&grounded&&(Math.abs(body.bottom-FLOOR_TOP)<=8||Math.abs(body.bottom-GRAPH_START_TOP)<=8);
+    const entered=onStart&&!this.graphOnStart;this.graphOnStart=onStart;
+    this.framePERLab(910);
+    if(this.solved)return;
+    if(!this.graphRecording){if(entered)this.beginGraphTrace();return;}
+    const prior=this.graphSamples[this.graphSamples.length-1],next=this.graphElapsed+Math.max(0,delta);
+    this.graphElapsed=Math.min(GRAPH_DURATION_MS,next);
+    const x=prior.x+(this.player.x-prior.x)*Math.min(1,(this.graphElapsed-prior.t)/Math.max(1,next-prior.t));
+    if(this.graphElapsed>prior.t)this.graphSamples.push({t:this.graphElapsed,x});
+    const boundary=Math.floor(this.graphElapsed/GRAPH_SEGMENT_MS),oldBoundary=Math.floor(prior.t/GRAPH_SEGMENT_MS);
+    if(boundary!==oldBoundary||this.graphElapsed===GRAPH_DURATION_MS){
+      const result=evaluateGraphSegments(...graphSegmentStats(this.graphSamples));
+      for(let i=0;i<Math.min(3,boundary);i++)this.graphLamps[i]=result.passed[i];
+      this.graphFeedback=boundary===1?'Hold still for two seconds!':boundary===2?'Walk right again!':result.hint;
+      if(boundary<3)this.room.cue(620+boundary*80);
+      this.refresh();
+      if(this.graphElapsed===GRAPH_DURATION_MS){
+        this.graphRecording=false;this.player.setMaxVelocity(PLAYER_SPEED,900);this.cameras.main.setFollowOffset(-190,0);
+        if(result.solved){this.graphFeedback='';this.solvePilot();}else{this.graphFeedback=result.hint+' Return to START to retry.';this.room.cue(260);this.refresh();}
+      }
+    }
+    const interval=this.reducedMotion.matches?250:50;
+    if(this.graphElapsed-this.graphLastDraw>=interval||boundary!==oldBoundary||!this.graphRecording){this.graphLastDraw=this.graphElapsed;this.graphTrace.push({t:this.graphElapsed,x});this.renderGraphTrack();this.refresh();}
+  }
+
+  private createFairTest(){
+    this.fairArt=this.add.graphics().setDepth(3);
+    this.text(688,216,'TRIAL A · CONTROL','#def0fa',21).setDepth(4).setStroke('#1c1731',3);
+    this.text(1178,216,'TRIAL B · CHANGE ONE','#def0fa',21).setDepth(4).setStroke('#1c1731',3);
+    this.text(688,435,'GENTLE RAMP · LIGHT CART','#d5edf1',17).setDepth(4).setStroke('#1c1731',4);
+    this.fairLabels=[this.text(1014,451,'','#fff1d4',16),this.text(1240,451,'','#fff1d4',16),this.text(1178,180,'','#fff1d4',17),this.text(1178,424,'','#d5edf1',17),this.text(688,399,'','#b9f2d5',17),this.text(1178,399,'','#b9f2d5',17)];
+    this.fairLabels.forEach(l=>l.setDepth(7).setStroke('#1c1731',4));
+    this.createCMGate();this.renderFairTest();
+  }
+
+  private renderFairTest(){
+    if(!this.fairArt)return;
+    const scanned=Boolean(this.scanOverlay?.visible),rampDiff=this.fairRamp==='steep',cartDiff=this.fairCart==='heavy';
+    const elapsed=this.reducedMotion.matches&&this.fairRunning?900:this.fairElapsed;
+    this.fairArt.clear();drawRampBay(this.fairArt,460,200,'gentle','light',fairCartProgress('gentle',elapsed),'TRIAL A · CONTROL',this.room.accent);drawRampBay(this.fairArt,950,200,this.fairRamp,this.fairCart,fairCartProgress(this.fairRamp,elapsed),'TRIAL B',this.room.accent);
+    if(scanned)drawFairTestBadges(this.fairArt,rampDiff,cartDiff);
+    this.fairLabels[0].setText(rampDiff?'RAMP: CHANGED':'RAMP: SAME').setX(1069).setVisible(scanned);
+    this.fairLabels[1].setText(cartDiff?'CART: CHANGED':'CART: SAME').setX(1294).setVisible(scanned);
+    this.fairLabels[2].setText(`CHANGES: ${evaluateFairTest(this.fairRamp,this.fairCart).changedCount} (FAIR TEST = 1)`).setVisible(scanned);
+    this.fairLabels[3].setText(`${this.fairRamp.toUpperCase()} RAMP · ${this.fairCart.toUpperCase()} CART`).setVisible(true);
+    this.fairLabels[4].setText('FINISH: 0.90 s').setVisible(elapsed>=900);
+    this.fairLabels[5].setText(`FINISH: ${this.fairRamp==='steep'?'0.62':'0.90'} s`).setVisible(elapsed>=(this.fairRamp==='steep'?620:900));
+  }
+
+  private fairLever(index:number){
+    if(this.fairRunning||this.solved)return;
+    this.fairElapsed=0;this.fairLastDraw=0;
+    if(index===0){this.fairRamp=this.fairRamp==='gentle'?'steep':'gentle';this.fairFeedback='Ramp changed. Keep the cart the same.';}
+    else if(index===1){this.fairCart=this.fairCart==='light'?'heavy':'light';this.fairFeedback='Cart changed. Compare both trials before launching.';}
+    else{this.fairRunning=true;this.fairFeedback='Watch both carts roll down their ramps.';}
+    this.room.cue(440+index*120);this.renderFairTest();this.refresh();
+    if(this.fairRunning&&this.reducedMotion.matches)this.updateFairTest(900);
+  }
+
+  // Keep both instruments in view when inside the lab, without losing the player.
+  private framePERLab(target:number){
+    if(this.player.x<400||this.player.x>1450){this.cameras.main.setFollowOffset(-190,0);return;}
+    const center=Math.max(640,Math.min(1408,Math.max(this.player.x-480,Math.min(this.player.x+480,target))));
+    this.cameras.main.setFollowOffset(this.player.x-center,0);
+  }
+
+  private updateFairTest(delta:number){
+    this.framePERLab(940);
+    if(!this.fairRunning)return;
+    this.fairElapsed=Math.min(900,this.fairElapsed+Math.max(0,delta));
+    if(this.fairElapsed-this.fairLastDraw>=33||this.fairElapsed>=900){this.fairLastDraw=this.fairElapsed;this.renderFairTest();}
+    if(this.fairElapsed<900)return;
+    this.fairRunning=false;this.cameras.main.setFollowOffset(-190,0);
+    const result=evaluateFairTest(this.fairRamp,this.fairCart);this.fairFeedback=result.message+(this.fairRamp==='gentle'&&this.fairCart==='heavy'?' Equal ideal ramps give equal acceleration.':'');
+    if(result.solved)this.solvePilot();else{this.room.cue(260);this.refresh();}
+  }
+
   private scan() {
     if(!this.pilot||this.warping)return;
     if(this.cavern&&(this.bridgeReady||this.bridgeBuilding))return;
@@ -561,10 +695,10 @@ export class SecretRoomScene extends Phaser.Scene {
       else if(this.relay){drawRelayCadence(this.scanOverlay,this.relayElapsed,this.reducedMotion.matches);this.relayCadenceLabel?.setVisible(true);}
       else if(this.vortex){this.vortexScanLabel?.setVisible(!this.fastSpin);}
       this.wideArtFrame=-1;
-      if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();
+      if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();if(this.graphTrack)this.renderGraphTrack();if(this.fairTest)this.renderFairTest();
     }
     this.scanTimer?.remove(false);
-    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));this.relayCadenceLabel?.setVisible(false);this.vortexScanLabel?.setVisible(false);this.wideArtFrame=-1;if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();this.refresh();});
+    this.scanTimer=this.time.delayedCall(ROOM_SCAN_MS,()=>{this.scanOverlay?.setVisible(false);this.pastaScanLabels.forEach(label=>label.setVisible(false));this.relayCadenceLabel?.setVisible(false);this.vortexScanLabel?.setVisible(false);this.wideArtFrame=-1;if(this.relay)this.renderRelay();if(this.vortex)this.renderVortex(this.relayElapsed);if(this.workshop)this.renderWorkshop();if(this.solarBay)this.renderSolarBay();if(this.graphTrack)this.renderGraphTrack();if(this.fairTest)this.renderFairTest();this.refresh();});
     const pulse=this.scanPulse;
     if(pulse){
       this.tweens.killTweensOf(pulse);this.pulseTimer?.remove(false);
@@ -573,7 +707,7 @@ export class SecretRoomScene extends Phaser.Scene {
       if(this.reducedMotion.matches)this.pulseTimer=this.time.delayedCall(350,()=>pulse.setVisible(false));
       else this.tweens.add({targets:pulse,scale:3,alpha:0,duration:520,onComplete:()=>pulse.setVisible(false)});
     }
-    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':this.relay?'Real transit dips repeat at regular intervals. Noise does not.':this.vortex?'More spin = more quantized vortices. Currents are an arcade model.':this.workshop?'Follow the connected green rings. Breaks disrupt charge transport.':this.solarBay?'Positive holes follow the field; negative electrons move opposite it.':'Dense nuclear matter may form clumps, rods, or sheets.');
+    this.refresh(this.archive?'Compare the glowing center-to-edge rulers.':this.relay?'Real transit dips repeat at regular intervals. Noise does not.':this.vortex?'More spin = more quantized vortices. Currents are an arcade model.':this.workshop?'Follow the connected green rings. Breaks disrupt charge transport.':this.solarBay?'Positive holes follow the field; negative electrons move opposite it.':this.graphTrack?'Rising = walk right. Flat = stop. Falling = walk left.':this.fairTest?'Compare Trial B to Trial A. Change only ramp steepness.':'Dense nuclear matter may form clumps, rods, or sheets.');
   }
 
   private clearPastaExperiment() {
@@ -699,6 +833,8 @@ export class SecretRoomScene extends Phaser.Scene {
     if(this.vortex){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.fastSpin?'Ride the four vortices to the balcony.':'Spin up the superfluid model.');this.status.setText(message??(this.solved?puzzle.complete:this.fastSpin?'More vortices! Ride the rising currents and jump right.':puzzle.clue));}
     if(this.workshop){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):`Cross the conjugated chain. (${this.moleculeLit.size}/5)`);this.status.setText(message??(this.solved?puzzle.complete:puzzle.clue));}
     if(this.solarBay){this.task.setText(this.solved?(this.room.completed?'Sky portal open':'Sky portal open · +750 research points'):this.solar.phase==='trapped'?'Release the trapped electron.':this.solar.phase==='moving'?'Observe the charge motion.':'Steer opposite charges to their contacts.');this.status.setText(message??(this.solved?puzzle.complete:this.solarFeedback||puzzle.clue));}
+    if(this.graphTrack){const remaining=Math.max(0,Math.ceil((GRAPH_SEGMENT_MS-this.graphElapsed%GRAPH_SEGMENT_MS)/1000));this.task.setText(this.solved?'Sky portal open':this.graphRecording?`${this.graphElapsed<2000?'WALK RIGHT':this.graphElapsed<4000?'HOLD STILL':'WALK RIGHT'} · ${remaining} s`:'Be the graph: walk, stop, walk.');this.status.setText(message??(this.solved?puzzle.complete:this.graphFeedback||puzzle.clue));}
+    if(this.fairTest){this.task.setText(this.solved?'Sky portal open':this.fairRunning?'Compare the two trials.':puzzle.stages[0].task);this.status.setText(message??(this.solved?puzzle.complete:this.fairFeedback||puzzle.clue));}
     const choicesComplete=this.solved||this.cavern&&this.bridgeReady;
     this.pads.forEach(({top,plaque,label,symbol},i)=>{
       plaque.setVisible(!choicesComplete);
@@ -711,6 +847,7 @@ export class SecretRoomScene extends Phaser.Scene {
       label.setX(symbol.x+(showSymbol&&symbol.commandBuffer.length?76:60));
       top.setFillStyle(this.room.accent,this.solved||!this.hasClue?.35:1);
       if(this.solarBay){const visible=!this.solved&&(i===2||this.solar.phase!=='trapped'&&!this.solar.trapCleared);plaque.setVisible(visible);symbol.setVisible(false);label.setText(step.pads[i]).setPosition(symbol.x+60,plaque.y).setVisible(visible);top.setFillStyle(i===2?0xe6af64:0x7bbbc8,visible?1:.35);}
+      if(this.fairTest){symbol.setVisible(false);plaque.setY(top.y-48);label.setText(step.pads[i]).setPosition(symbol.x+60,plaque.y).setVisible(!this.solved);top.setFillStyle(i===2?0xe6af64:0x7bbbc8,this.fairRunning||this.solved?.35:1);}
       if(this.vortex){plaque.setVisible(false);symbol.setVisible(false);label.setText('SPIN-UP').setPosition(symbol.x+60,top.y-26).setVisible(!this.solved).setStroke('#1c1731',4);}
     });
     if(!this.pilot)this.drawApparatus();
@@ -774,6 +911,7 @@ export class SecretRoomScene extends Phaser.Scene {
     const puzzle=roomPuzzles[this.room.level];
     const step=puzzle.stages[this.stage];
     if(this.cavern){this.startPastaExperiment(PASTA_SHAPES[index]);return;}
+    if(this.fairTest){this.fairLever(index);return;}
     if(this.solarBay){if(index===2)this.releaseSolarTrap();else this.selectSolarField(index===0?-1:1);return;}
     if(this.vortex){this.fastSpin=!this.fastSpin;this.vortexColumnX=undefined;this.wideArtFrame=-1;this.renderVortexDial();this.renderVortex(this.relayElapsed);this.room.cue(this.fastSpin?740:350);this.refresh(this.fastSpin?'FAST: four vortices. Follow the rising currents.':'SLOW: two vortices. Stomp again to spin up.');return;}
     if(index!==step.answer){
@@ -833,6 +971,8 @@ export class SecretRoomScene extends Phaser.Scene {
     if(this.relay)this.updateRelay(delta);
     if(this.vortex)this.updateVortexChamber(delta);
     if(this.workshop)this.updateWorkshop(delta);
+    if(this.graphTrack)this.updateGraphTrack(delta);
+    if(this.fairTest)this.updateFairTest(delta);
     if(this.warping)return;
     const position = this.player.x;
     const atPortal = this.solved && Math.abs(position - this.portal.x) < 27 && this.player.y > this.portal.y - 87 && (!this.vortex||this.player.y < this.portal.y+8);

@@ -6,6 +6,12 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.32
+
+- Graph Track: wide motion-sensor laboratory with a six-second walk/hold/walk experiment, live position–time trace, segment checks, retryable start sensor and scan guides.
+- Fair Test Room: wide side-by-side cart trials, stomp-operated ramp/cart settings, synchronized release, scan comparison and completion only when ramp steepness is the sole change. Equal ramps use equal ideal cart acceleration regardless of mass.
+- All eight secret rooms now use wide interactive layouts. Added graph boundary, displacement/span, fair-test outcome and cart timing regression tests. Existing six room definitions and mechanics retained.
+
 ## 0.6.31
 
 - Molecular Workshop: 2048px chain traversal, ten ring platforms, permanent conjugated contacts, timed defect drops, recovery springs, six-second bond scan and gated drain completion.

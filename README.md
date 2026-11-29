@@ -126,3 +126,10 @@ Music defaults to 10% volume and adjusts in five-percentage-point steps. Browser
 | `src/variety.ts`, `src/radiation.ts` | Avatars, power-ups, seeded layouts, radiation patterns, and secret ledge collision rules |
 | `src/card.ts`, `src/touchControls.ts`, `src/fullscreen.ts` | Card actions, multitouch controls, and browser full screen |
 | `public/manifest.webmanifest`, `scripts/` | PWA metadata and generation of the versioned offline cache |
+
+### Physics Education secret rooms (v0.6.32)
+
+- **Graph Track:** Step onto START, then follow the timed walk–stop–walk pattern for six seconds. Scan displays the graph and floor guides. Retry by returning to START.
+- **Fair Test Room:** Trial A is fixed. Stomp RAMP or CART to configure Trial B, then LAUNCH. Make only the ramp steeper; keep the cart light. Scan compares variables. The carts use an ideal ramp model in which equal ramps give equal acceleration independent of mass.
+
+Both rooms use the same 2048px layout, keyboard/controller/touch inputs, reduced-motion support and one-time research reward as the other redesigned rooms.

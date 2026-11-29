@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { GAME_WIDTH } from './gameData';
-import type { MoleculePhase, SolarField, SolarPhase } from './secretRoomPuzzles';
+import type { MoleculePhase, SolarField, SolarPhase, GraphPoint, FairRamp, FairCart } from './secretRoomPuzzles';
 
 type Graphics = Phaser.GameObjects.Graphics;
 const ink = 0x1c1731;
@@ -46,6 +46,12 @@ export function drawRoomParallax(scene: Phaser.Scene,level:string,accent:number,
     for(let row=0;row<8;row++)for(let x=32+(row%2)*44;x<width+88;x+=88){
       hexFrame(lattice,x,120+row*66,80,54,0x304e58,0x182b3a,2);
     }
+  }else if(level.startsWith('PER')){
+    const lab=scene.add.graphics().setDepth(-5).setScrollFactor(.25);
+    rect(lab,0x172535,0,0,width,720);
+    for(let x=0;x<width;x+=48)rect(lab,0x344b59,x,112,2,430);
+    for(let y=112;y<548;y+=48)rect(lab,0x344b59,0,y,width,2);
+    for(let x=48;x<width;x+=256){panel(lab,x,440,190,18,0x46596a,0x7896a0);for(let i=0;i<5;i++)panel(lab,x+12+i*32,410-(i%2)*8,24,30+(i%2)*8,0x425367,0x69838f);}
   }
 }
 
@@ -77,9 +83,9 @@ export function drawRoomBackdrop(g: Graphics, level: string, accent: number, wid
     for(let x=74;x<width;x+=242){for(let i=0;i<3;i++){const cx=x+i*22, h=42+(x+i*31)%60;for(let y=0;y<h;y+=2){const half=px(Math.min(10,y/2,(h-y)/2+5));rect(g,ink,cx-half,584-h+y,half*2,2);rect(g,mid,cx-half+2,584-h+y,half*2-4,2);rect(g,accent,cx,584-h+y,2,2,.72);}}}
     if(level==='NS-2')for(let x=180;x<width;x+=310){disk(g,x,376,48,ink);disk(g,x,376,40,mid);disk(g,x,376,30,shadow);disk(g,x,376,18,mid);disk(g,x,376,10,shadow);}
   }else{
-    rect(g,shadow,0,0,width,720,level.startsWith('CM')?.58:1);
+    rect(g,shadow,0,0,width,720,level.startsWith('CM')?.58:level.startsWith('PER')?.48:1);
     for(let x=24;x<width;x+=248){
-      panel(g,x,146,224,350,mid,0x688292);rect(g,shadow,x+14,164,196,312,level.startsWith('CM')?.48:1);
+      panel(g,x,146,224,350,mid,0x688292);rect(g,shadow,x+14,164,196,312,level.startsWith('CM')?.48:level.startsWith('PER')?.45:1);
       for(let y=190;y<450;y+=64){rect(g,mid,x+26,y,168,4);rect(g,mid,x+26,y,4,46);
         if(level.startsWith('CM'))for(let i=0;i<5;i++){const dx=x+42+i*28;rect(g,accent,dx,y+16+(i%2)*12,14,8,.55);rect(g,mid,dx+14,y+20,14,4);}
         else for(let i=0;i<7;i++)rect(g,accent,x+38+i*20,y+32-(level==='PER-1'?Math.min(i,6-i)*8:i*4),20,4,.55);
@@ -265,4 +271,46 @@ export function drawSolarConduit(g:Graphics,state:SolarArtState,scanned:boolean,
     arrow(790,y-56,state.field,0xf4a8d2);arrow(1130,y-56,-state.field,0x83e6f4);
     if(!state.trapCleared){for(let yy=y+38;yy<375;yy+=14)rect(g,0xffd180,1218,yy,4,8);}
   }
+}
+
+// Quantized strokes keep the plot and ramp edges on the same 2px grid as the other rooms.
+function pixelLine(g:Graphics,color:number,x1:number,y1:number,x2:number,y2:number,size=4){
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))/2));
+  for(let i=0;i<=steps;i++)rect(g,color,x1+(x2-x1)*i/steps-size/2,y1+(y2-y1)*i/steps-size/2,size,size);
+}
+export function drawGraphChalkboard(g:Graphics,targetPoints:readonly GraphPoint[],playerPoints:readonly GraphPoint[],progress:number,lamps:readonly boolean[],scanned:boolean,accent:number){
+  panel(g,460,148,900,244,0x3f5965,accent);
+  rect(g,0x142b35,476,180,868,198);
+  const left=520,right=1320,top=204,bottom=350;
+  for(let i=0;i<=6;i++)rect(g,0x34515c,left+(right-left)*i/6,top,2,bottom-top);
+  for(let i=0;i<=3;i++)rect(g,0x34515c,left,top+(bottom-top)*i/3,right-left,2);
+  rect(g,0xb3c8ce,left-2,top,4,bottom-top+2);rect(g,0xb3c8ce,left,bottom,right-left,4);
+  const map=(p:GraphPoint)=>[left+(right-left)*Math.max(0,Math.min(1,p.t/6000)),bottom-(bottom-top)*Math.max(0,Math.min(1,(p.x-460)/900))] as const;
+  const trace=(points:readonly GraphPoint[],color:number,size:number)=>{for(let i=1;i<points.length;i++){const a=map(points[i-1]),b=map(points[i]);pixelLine(g,color,a[0],a[1],b[0],b[1],size);}};
+  trace(targetPoints,0x78dfe5,4);trace(playerPoints,0xffd17a,4);
+  if(playerPoints.length){const x=left+(right-left)*Math.max(0,Math.min(1,progress));rect(g,0xffe0a0,x,top,2,bottom-top,.7);}
+  for(let i=0;i<3;i++){
+    const x=left+(right-left)*(i+.5)/3;
+    panel(g,x-24,154,48,24,0x20343e,0x7996a0);rect(g,lamps[i]?0x7be4b1:0x455c65,x-18,160,36,12);
+    if(scanned){const sx=left+(right-left)*i/3;rect(g,0x82e1dd,sx+6,184,(right-left)/3-12,4);}
+  }
+}
+export function drawGraphTrack(g:Graphics,scanned:boolean){
+  rect(g,ink,460,582,900,16);rect(g,0x57727b,464,586,892,10);
+  for(let i=0;i<=6;i++)rect(g,i%2===0?0xe7e9cd:0x819fa2,460+i*150,582,4,i%2===0?16:8);
+  if(scanned)for(const [x,w,c] of [[500,320,0x7adbdc],[820,200,0xecc879],[1020,320,0x7adbdc]]){rect(g,c,x,570,w,6,.85);rect(g,c,x,564,4,18);rect(g,c,x+w-4,564,4,18);}
+}
+export function drawRampBay(g:Graphics,x:number,y:number,ramp:FairRamp,cart:FairCart,cartProgress:number,title:string,accent:number){
+  panel(g,x,y,456,220,0x485767,accent);rect(g,0x192b3b,x+12,y+30,432,178);
+  const steep=ramp==='steep',startX=x+60,endX=x+390,startY=y+(steep?58:104),endY=y+174;
+  for(let dx=0;dx<=endX-startX;dx+=2){const yy=startY+(endY-startY)*dx/(endX-startX);rect(g,ink,startX+dx,yy,2,endY-yy+10);rect(g,0x64798a,startX+dx,yy+4,2,endY-yy+2);rect(g,0xb2c4c8,startX+dx,yy,2,4);}
+  rect(g,ink,endX-2,endY-58,4,64);for(let row=0;row<3;row++)for(let col=0;col<4;col++)rect(g,(row+col)%2?ink:0xf2ead9,endX+2+col*6,endY-58+row*6,6,6);
+  const p=Math.max(0,Math.min(1,cartProgress)),cx=startX+(endX-startX-14)*p,cy=startY+(endY-startY)*p;
+  panel(g,cx-24,cy-30,48,22,title.startsWith('TRIAL A')?0x4d94c4:0x66a9ac,0x9de6e8);
+  for(const dx of [-14,14]){disk(g,cx+dx,cy-5,7,ink);disk(g,cx+dx,cy-5,3,0xb9d4d8);}
+  if(cart==='heavy')panel(g,cx-16,cy-46,32,16,0xc4924a,0xffd77a);
+  if(p>=1)rect(g,0x7be4b1,endX+8,endY+4,24,6);
+}
+export function drawFairTestBadges(g:Graphics,rampDiff:boolean,cartDiff:boolean){
+  for(const [x,diff] of [[1057,rampDiff],[1282,cartDiff]] as const){panel(g,x-86,430,172,42,0x263a48,diff?0xe6ad63:0x7be4b1);const c=diff?0xe6ad63:0x7be4b1;rect(g,c,x-72,444,20,4);rect(g,c,x-72,452,20,4);if(diff)pixelLine(g,c,x-72,458,x-52,440,4);}
 }

@@ -6,13 +6,13 @@ describe('walk-in room puzzles', () => {
   it('defines valid clues and controls for every expedition, including wide rooms', () => {
     for (const { code } of RESEARCH_WORLDS.flatMap(world => world.levels)) {
       const puzzle = roomPuzzles[code];
-      expect(puzzle.climb).toHaveLength(['EXO-2','NS-2','CM-1'].includes(code)?0:code==='CM-2'?2:3);
+      expect(puzzle.climb).toHaveLength(['EXO-2','NS-2','CM-1','PER-1','PER-2'].includes(code)?0:code==='CM-2'?2:3);
       expect(puzzle.clue).toBeTruthy();
       expect(puzzle.stages.length).toBeLessThanOrEqual(2);
-      expect(puzzle.switches).toHaveLength(['EXO-2','CM-1'].includes(code)?0:code==='NS-2'?1:['NS-1','CM-2'].includes(code)?3:2);
+      expect(puzzle.switches).toHaveLength(['EXO-2','CM-1','PER-1'].includes(code)?0:code==='NS-2'?1:['NS-1','CM-2','PER-2'].includes(code)?3:2);
       for (const stage of puzzle.stages) {
         expect(stage.pads).toHaveLength(puzzle.switches.length);
-        if(['EXO-2','CM-1'].includes(code))expect(stage.answer).toBe(-1);else expect(stage.pads[stage.answer]).toBeTruthy();
+        if(['EXO-2','CM-1','PER-1'].includes(code))expect(stage.answer).toBe(-1);else expect(stage.pads[stage.answer]).toBeTruthy();
       }
     }
   });
@@ -198,5 +198,49 @@ describe('Solar Cell Service Bay',()=>{
     expect(solarCanRelease('trapped')).toBe(true);
     expect(roomPuzzles['CM-2'].switches).toEqual([[780,551],[1140,551],[1220,393]]);
     expect(roomPuzzles['CM-2'].climb).toEqual([[1040,490,128],[1220,415,128]]);
+  });
+});
+
+import { GRAPH_DURATION_MS, GRAPH_SEGMENT_MS, GRAPH_START_X, GRAPH_START_TOP, GRAPH_TARGET, evaluateGraphSegments, graphSegmentStats, evaluateFairTest, fairCartProgress } from './secretRoomPuzzles';
+
+describe('Graph Track',()=>{
+  it('matches the three requested movement and hold segments with forgiving thresholds',()=>{
+    expect(evaluateGraphSegments(260,40,260)).toEqual({passed:[true,true,true],solved:true,hint:'Trace matched!'});
+    expect(evaluateGraphSegments(260,220,260)).toEqual({passed:[true,false,true],solved:false,hint:'Stay still during the flat middle line!'});
+    expect(evaluateGraphSegments(40,20,260)).toEqual({passed:[false,true,true],solved:false,hint:'Walk right on the rising slopes!'});
+    expect(evaluateGraphSegments(180,110,180).solved).toBe(true);
+    expect(evaluateGraphSegments(179,110,180).solved).toBe(false);
+    expect(evaluateGraphSegments(180,111,180).solved).toBe(false);
+    expect(evaluateGraphSegments(180,110,179).solved).toBe(false);
+    expect(evaluateGraphSegments(-260,0,260).solved).toBe(false);
+  });
+  it('uses exact segment boundaries and detects movement that returns to the same position',()=>{
+    expect(graphSegmentStats(GRAPH_TARGET)).toEqual([420,0,420]);
+    expect(graphSegmentStats([{t:0,x:500},{t:1900,x:880},{t:2100,x:920},{t:3000,x:1100},{t:3900,x:900},{t:4100,x:900},{t:6000,x:1300}])).toEqual([400,200,400]);
+    expect(evaluateGraphSegments(...graphSegmentStats([{t:0,x:500},{t:2000,x:900},{t:3000,x:1080},{t:4000,x:900},{t:6000,x:1300}])).passed).toEqual([true,false,true]);
+  });
+  it('defines a six-second trace and a single start sensor rather than quiz pads',()=>{
+    expect(GRAPH_DURATION_MS).toBe(6000);expect(GRAPH_SEGMENT_MS).toBe(2000);
+    expect(GRAPH_START_X).toBe(500);expect(GRAPH_START_TOP).toBe(551);
+    expect(roomPuzzles['PER-1'].climb).toEqual([]);expect(roomPuzzles['PER-1'].switches).toEqual([]);
+    expect(roomPuzzles['PER-1'].title).toBe('Graph Track');
+  });
+});
+
+describe('Fair Test Room',()=>{
+  it('accepts only the steeper ramp with the same light cart',()=>{
+    expect(evaluateFairTest('steep','light')).toEqual({solved:true,changedCount:1,message:'Fair test! Only ramp steepness changed.'});
+    expect(evaluateFairTest('steep','heavy')).toEqual({solved:false,changedCount:2,message:'Two things changed (ramp + cart)! Change only ONE variable.'});
+    expect(evaluateFairTest('gentle','light')).toEqual({solved:false,changedCount:0,message:'Both setups are identical! Change ONLY the ramp.'});
+    expect(evaluateFairTest('gentle','heavy')).toEqual({solved:false,changedCount:1,message:'That tests cart weight — we want to test a STEEPER ramp!'});
+  });
+  it('models simultaneous release, faster steep-ramp motion, and bounded cart progress',()=>{
+    expect(fairCartProgress('gentle',0)).toBe(0);expect(fairCartProgress('steep',0)).toBe(0);
+    expect(fairCartProgress('steep',450)).toBeGreaterThan(fairCartProgress('gentle',450));
+    expect(fairCartProgress('steep',620)).toBe(1);expect(fairCartProgress('gentle',620)).toBeLessThan(1);
+    expect(fairCartProgress('gentle',900)).toBe(1);expect(fairCartProgress('steep',2000)).toBe(1);
+    expect(fairCartProgress('gentle',-100)).toBe(0);
+    expect(roomPuzzles['PER-2'].switches).toEqual([[760,551],[980,551],[1220,551]]);
+    expect(roomPuzzles['PER-2'].title).toBe('Fair Test Room');
   });
 });
