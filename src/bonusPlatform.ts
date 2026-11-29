@@ -20,6 +20,8 @@ export function findBonusLedgeX(target: number, obstacles: JumpObstacle[], reser
 
       // Leave room to jump beside the solid ledge, then steer onto its top.
       // Reserve the full sweep of a moving platform if it crosses this corridor.
+      const verticalClear = obstacles.every(o => o.right <= x-50 || o.left >= x+50 || o.bottom <= BONUS_LEDGE_Y-19-60 || o.top >= BONUS_LEDGE_Y+19+60);
+      if (!verticalClear) continue;
       const clear = (left: number, right: number) => obstacles.every(obstacle =>
         obstacle.right <= left || obstacle.left >= right || obstacle.bottom <= 338 || obstacle.top >= 578,
       );

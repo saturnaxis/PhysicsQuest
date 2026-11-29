@@ -6,6 +6,13 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.04
+
+- Add 51 locally generated Enhanced foreground WebP textures: four terrain families, nuclear pasta platforms, research stations and solar array, optional lab apparatus, emitter bases, checkpoints, samples, all nine power-ups, pulsar and all five antagonist sprites. Keep the native Classic texture dimensions, collision sizes and exit bounds; independent Classic fallback for missing art. Secret rooms and existing Enhanced backgrounds remain unchanged.
+- Upgrade antagonist projectiles in all eight expeditions to 620 px travel at 440 px/s. Use seeded randomized single shots, three-shot bursts and five-shot upper fans, with fixed launch origins and swept hit checks. Remove pre-launch directional guides; retain local warning cues, pause-aware hazard clocks, protection near checkpoints/research access points and separate rotating pulsar beam mechanics.
+- Audit and correct headroom in the main expeditions and replay layouts. Maintain at least 60 px vertical clearance where ledge envelopes overlap or cross the floor, including full moving-platform sweeps; reposition nearby samples and captions with adjusted platforms. Preserve authored scanner steps and protected horizontal positions; ensure hidden bonus ledges also leave adequate clearance.
+- Add shared pure layout and projectile tests, asset dimension/fallback coverage, and a reproducible development-only foreground renderer. Existing PWA precache bundles all assets offline.
+
 ## 0.7.03
 
 - Extend Enhanced backgrounds to NS-1, NS-2, CM-1, CM-2, PER-1 and PER-2 with distinct locally rendered WebP scenery and two continuous parallax layers per level. All enhanced backgrounds now cover all eight expeditions.

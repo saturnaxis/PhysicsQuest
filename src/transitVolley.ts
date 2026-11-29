@@ -1,7 +1,7 @@
 import { seededRandom } from './variety';
 
-export const TRANSIT_SHOT_RANGE = 500;
-export const TRANSIT_SHOT_SPEED = 365;
+export const TRANSIT_SHOT_RANGE = 620;
+export const TRANSIT_SHOT_SPEED = 440;
 export const TRANSIT_SHOT_RADIUS = 9;
 
 const PERIOD = 4900;
