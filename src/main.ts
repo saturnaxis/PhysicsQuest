@@ -11,6 +11,7 @@ import { showProgressReset } from './menuProgressReset';
 import { currentGraphicsMode, showGraphicsMode } from './menuGraphicsMode';
 import { useEnhancedBackground } from './graphicsMode';
 import { drawEnhancedExoBackground, drawEnhancedTransitBackground, drawEnhancedTransitMarker, preloadExoArt } from './enhancedExoArt';
+import { drawEnhancedResearchBackground, preloadResearchArt } from './enhancedResearchArt';
 import { showFirstLaunchTip } from './menuWelcome';
 import { drawWarning, drawZoneMarks, showExperiment, type ZoneMark } from './scienceVisuals';
 import { BONUS_LEDGE_Y, findBonusLedgeX, PASTA_SCANNER_ROUTE } from './bonusPlatform';
@@ -345,6 +346,7 @@ class LevelScene extends Phaser.Scene{
   secrets:Array<{x:number;y:number;sample:Phaser.Physics.Arcade.Image;marker:Phaser.GameObjects.Text;ledge:Phaser.Physics.Arcade.Image;revealed:boolean;route?:Phaser.Physics.Arcade.Image[];beacon?:Phaser.GameObjects.Graphics;steps?:Phaser.GameObjects.Text[]}>=[];scanReady=0;scanUntil=0;bonus=0;prevPadX=false;scannerHud!:Phaser.GameObjects.Text;scanRing!:Phaser.GameObjects.Arc;visitedCheckpoints=new Set<number>();quakeUntil=0;quakeWarned=false;zoneVisited=new Set<string>();
   player!:Phaser.Physics.Arcade.Sprite;cursors!:Phaser.Types.Input.Keyboard.CursorKeys;keys!:Record<string,Phaser.Input.Keyboard.Key>;platforms!:Phaser.Physics.Arcade.StaticGroup;moving:Phaser.Physics.Arcade.Image[]=[];tokens!:Phaser.Physics.Arcade.Group;powerups!:Phaser.Physics.Arcade.Group;antagonists!:Phaser.Physics.Arcade.Group;hazards:Phaser.GameObjects.Graphics[]=[];checkpointPoints:Array<{x:number;y:number;respawnY:number;banner:Phaser.GameObjects.Image}>=[];health=MAX_HEALTH;collected=0;score=0;levelStart=0;levelCode='EXO-1';introDiscovery='binary';missionLabel='EXOPLANET EXPEDITION';checkpoint={x:160,y:520};hud!:Phaser.GameObjects.Text;message!:Phaser.GameObjects.Text;paused=false;complete=false;boostUntil=0;shieldUntil=0;speedUntil=0;jumpControl=new JumpControl();keyboardJumpPressed=false;prevPadA=false;prevPadB=false;lastHurt=0;beamTimer=0;beamActive=false;discoverySeen=new Set<string>();scienceMilestones:Array<{x:number;key:string}>=[];music?:Phaser.Sound.BaseSound;
   constructor(key='level'){super(key)}
+  preload(){preloadResearchArt(this,this.levelCode,currentGraphicsMode())}
   dataHud!:Phaser.GameObjects.Text;
   timeHud!:Phaser.GameObjects.Text;
   healthIcons!:Phaser.GameObjects.Graphics;
@@ -1348,7 +1350,13 @@ class TransitScene extends LevelScene{
 class NeutronScene extends LevelScene{
   levelCode='NS-1';introDiscovery='crust';missionLabel='SURFACE & CRUST DESCENT';
   constructor(){super('neutron')}
-  createBackground(){this.cameras.main.setBackgroundColor('#090818');const strata=this.add.graphics().setScrollFactor(.32).setDepth(1);
+  createBackground(){
+    if(drawEnhancedResearchBackground(this,this.levelCode,currentGraphicsMode())){
+      const zones:[[number,number,number,string,string],...Array<[number,number,number,string,string]>]=[[0,2100,0x364d73,'ATMOSPHERE','MAGNETIC FIELD + HOT PLASMA'],[2100,4400,0x5c6077,'OUTER CRUST','IRON-RICH NUCLEI + ELECTRONS'],[4400,7000,0x65415f,'INNER CRUST','NEUTRON DRIP'],[7000,9200,0x513246,'NUCLEAR PASTA','RODS, SLABS, AND TUBES']];
+      zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,GAME_HEIGHT/2,x1-x0,GAME_HEIGHT,color,.10).setDepth(-10);this.regionSign(x0,title,sub)});
+      return;
+    }
+    this.cameras.main.setBackgroundColor('#090818');const strata=this.add.graphics().setScrollFactor(.32).setDepth(1);
     for(let x=110;x<4100;x+=274){
       const y=270+Math.round(50*Math.sin(x/300));
       strata.fillStyle(0x29223e,.68).fillPoints([{x:x-55,y:y+29},{x:x-33,y:y+7},{x:x+14,y},{x:x+49,y:y+24},{x:x+39,y:y+34}],true);
@@ -1371,9 +1379,10 @@ class CoreScene extends LevelScene{
   constructor(){super('core')}
   createBackground(){
     this.cameras.main.setBackgroundColor('#050a18');
-    drawMainParallax(this,'core',0x7ce9ff,WORLD_WIDTH,GAME_WIDTH);
+    const enhanced=drawEnhancedResearchBackground(this,this.levelCode,currentGraphicsMode());
+    if(!enhanced)drawMainParallax(this,'core',0x7ce9ff,WORLD_WIDTH,GAME_WIDTH);
     const zones:Array<[number,number,number,string,string]>=[[0,2300,0x203d68,'OUTER CORE','SUPERFLUID NEUTRONS'],[2300,4600,0x1c4966,'QUANTIZED VORTICES','ROTATION IN A SUPERFLUID'],[4600,6900,0x3c285d,'INNER CORE','EXTREME-DENSITY MATTER'],[6900,9200,0x5a214e,'OPEN QUESTION','HYPERONS OR QUARKS?']];
-    zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,GAME_HEIGHT/2,x1-x0,GAME_HEIGHT,color,.23).setDepth(0);this.regionSign(x0,title,sub)});
+    zones.forEach(([x0,x1,color,title,sub])=>{this.add.rectangle((x0+x1)/2,GAME_HEIGHT/2,x1-x0,GAME_HEIGHT,color,enhanced ? .10 : .23).setDepth(enhanced?-10:0);this.regionSign(x0,title,sub)});
   }
   token(x:number,y:number){const t=this.tokens.create(x,y,'sample') as Phaser.Physics.Arcade.Image;t.setData('baseY',y);t.setData('phase',Phaser.Math.FloatBetween(0,6.28));t.setData('artKey',t.texture.key);return t}
   buildLevel(){this.route.ground.forEach(([start,end])=>this.ground(start,610,end-start));const ledges=[[420,500,0],[760,420,110],[1120,340,0],[1720,470,0],[1900,380,130],[2280,500,0],[2680,390,120],[3100,310,0],[3260,465,80],[3950,360,0],[4380,500,0],[4800,400,130],[5250,320,0],[5700,465,100],[6150,350,0],[6600,500,140],[7050,400,0],[7500,310,120],[7990,460,0],[8400,350,140],[8750,500,0]];ledges.forEach(([x,y,m])=>{this.platform(x,y,m);this.token(x,y-55)});this.route.checkpoints.forEach(([x,y,respawnY])=>this.checkpointFlag(x,y,respawnY));this.powerup(3250,540,'shield','shield');this.powerup(5850,540,'boost','gravity');this.powerup(8050,540,'speed','speed');this.addNeutronEncounters('NS-2','vortexEnemy')}
@@ -1384,8 +1393,9 @@ class ResearchScene extends LevelScene{
   zones:ResearchZone[]=[];palette=0x5ce1e6;variant=0;lab=false;
   createBackground(){
     this.cameras.main.setBackgroundColor(this.lab?'#11152d':'#071f25');
-    drawMainParallax(this,this.lab?'lab':'molecule',this.palette,WORLD_WIDTH,GAME_WIDTH);
-    const g=this.add.graphics().setDepth(0);for(const z of this.zones){g.fillStyle(z.color,.23).fillRect(z.start,0,z.end-z.start,GAME_HEIGHT);this.regionSign(z.start,z.title,z.subtitle);}
+    const enhanced=drawEnhancedResearchBackground(this,this.levelCode,currentGraphicsMode());
+    if(!enhanced)drawMainParallax(this,this.lab?'lab':'molecule',this.palette,WORLD_WIDTH,GAME_WIDTH);
+    const g=this.add.graphics().setDepth(enhanced?-10:0);for(const z of this.zones){g.fillStyle(z.color,enhanced ? .10 : .23).fillRect(z.start,0,z.end-z.start,GAME_HEIGHT);this.regionSign(z.start,z.title,z.subtitle);}
   }
   token(x:number,y:number){const t=this.tokens.create(x,y,'sample') as Phaser.Physics.Arcade.Image;t.setTint(this.palette).setData('baseY',y).setData('phase',Phaser.Math.FloatBetween(0,6.28));t.setData('artKey',t.texture.key);return t}
   buildLevel(){

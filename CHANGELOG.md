@@ -6,6 +6,12 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.03
+
+- Extend Enhanced backgrounds to NS-1, NS-2, CM-1, CM-2, PER-1 and PER-2 with distinct locally rendered WebP scenery and two continuous parallax layers per level. All enhanced backgrounds now cover all eight expeditions.
+- Keep all enhanced scenery behind gameplay at negative depths; preserve Classic renderers, region signs, EXO art, foreground physics, progression and all secret rooms. Add independent fallback, tile coverage and render-order regression tests.
+- Include the reproducible development-only research background renderer. Existing PWA precache includes all local assets.
+
 ## 0.7.02
 
 - Fix EXO-2 Enhanced render ordering: keep the host star and occulting planet behind platforms, samples, hazards and other default-depth gameplay objects. Preserve world positions, Classic mode and transit mechanics.

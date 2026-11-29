@@ -9,7 +9,7 @@ export const currentGraphicsMode = () => mode;
 function refresh() {
   label.textContent = mode === 'enhanced' ? 'Enhanced' : 'Classic';
   button.setAttribute('aria-pressed', String(mode === 'enhanced'));
-  button.title = `${label.textContent} graphics · Enhanced is available in Exoplanet Explorer and Transit Light Curve`;
+  button.title = `${label.textContent} graphics · Enhanced backgrounds are available in all eight expeditions`;
 }
 button.addEventListener('keydown', event => {
   if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
