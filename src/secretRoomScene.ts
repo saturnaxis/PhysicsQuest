@@ -8,6 +8,8 @@ import { roomPuzzles, isStomp, ARCHIVE_DIVIDER, ARCHIVE_GATE, ARCHIVE_LEDGE_LAYO
 import { PASTA_PIT, PASTA_SHAPES, pastaLayout, pastaOutcome, canStartPasta, canCompletePasta, type PastaShape, type PastaState } from './pastaStack';
 import { touchControls } from './touchControls';
 import { LandingDust, pixelBurst } from './playFeedback';
+import { currentGraphicsMode } from './menuGraphicsMode';
+import { avatarTextureKey } from './enhancedAvatars';
 
 export const SECRET_ROOM_SCENE = 'secret-room';
 const FLOOR_TOP = 598;
@@ -183,7 +185,9 @@ export class SecretRoomScene extends Phaser.Scene {
       const ledge=this.add.image(x,top+12,`ledge-${biome}`).setDisplaySize(width,24);
       if(!this.solarBay)terrain.add(ledge);
     }
-    this.player = this.physics.add.sprite(105, 552, room.avatar).setCollideWorldBounds(true).setDepth(10);
+    const avatarFrame = avatarTextureKey(room.avatar, undefined, currentGraphicsMode(), key => this.textures.exists(key));
+    this.player = this.physics.add.sprite(105, 552, avatarFrame).setCollideWorldBounds(true).setDepth(10);
+    if (avatarFrame.startsWith('hd-avatar-')) this.textures.get(avatarFrame).setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.player.body?.setSize(30, 54).setOffset(7, 3);
     this.player.setDragX(1500).setMaxVelocity(PLAYER_SPEED, 900);
     this.cameras.main.startFollow(this.player,true,.11,1,-190,0);
@@ -899,9 +903,12 @@ export class SecretRoomScene extends Phaser.Scene {
       if(launch.launched){pixelBurst(this,body.center.x,body.bottom,'dust');this.jumped=grounded||this.jumped;}
       this.player.setVelocityY(launch.velocity);
     }
-    const frame = grounded ? (Math.abs(body.velocity.x)>35?`-run${this.reducedMotion.matches?0:Math.floor(time/95)%4}`:'') : body.velocity.y < 0 ? '-rise' : '-fall';
-    const texture = this.room.avatar + frame;
-    if (this.textures.exists(texture) && this.player.texture.key !== texture) this.player.setTexture(texture);
+    const pose = grounded ? (Math.abs(body.velocity.x)>35?`run${this.reducedMotion.matches?0:Math.floor(time/95)%4}`:undefined) : body.velocity.y < 0 ? 'rise' : 'fall';
+    const texture = avatarTextureKey(this.room.avatar, pose, currentGraphicsMode(), key => this.textures.exists(key));
+    if (this.textures.exists(texture) && this.player.texture.key !== texture) {
+      this.player.setTexture(texture);
+      if (texture.startsWith('hd-avatar-')) this.textures.get(texture).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
 
   }
 }

@@ -47,7 +47,7 @@
   border-radius: 12px;
   background: #07152f99;
   color: white;
-  font: 800 15px system-ui, sans-serif;
+  font: 800 15px var(--retro-display);
   pointer-events: auto;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -73,7 +73,7 @@
     text-align: center;
   }
 }
-#rotate-hint h1 { margin: 0; color: #5ce1e6; font-size: clamp(30px, 9vw, 52px); line-height: 1.05; }
+#rotate-hint h1 { margin: 0; color: #5ce1e6; font-family: var(--retro-display); font-size: clamp(30px, 9vw, 52px); line-height: 1.05; text-shadow: 2px 2px 0 #1c1731; }
 #rotate-hint h1 span { color: #fff; font-size: .72em; }
 #rotate-hint p { margin: 0; }
 #welcome-lion { object-fit: contain; image-rendering: pixelated; }
@@ -110,7 +110,7 @@
   border-radius: 10px;
   background: #07152f;
   color: white;
-  font: 700 14px system-ui, sans-serif;
+  font: 700 14px var(--retro-display);
 }
 .touch-layout #touch-controls:not([hidden]) ~ #fullscreen { display: none; }
 #game-card:not([hidden]) {
@@ -181,7 +181,7 @@
   border: 1px solid #5ce1e6;
   background: #07152f;
   color: #fff;
-  font: 700 clamp(10px, 1.8cqh, 13px) system-ui, sans-serif;
+  font: 700 clamp(10px, 1.8cqh, 13px) var(--retro-display);
   line-height: 1.15;
   text-align: center;
   touch-action: manipulation;
@@ -214,7 +214,7 @@
   border-radius: 6px;
   background: #17345c;
   color: #fff;
-  font: 700 14px system-ui, sans-serif;
+  font: 700 14px var(--retro-display);
 }
 #apply-update { background: #ffd166; color: #07152f; }
 #discovery-announcements {
@@ -368,8 +368,8 @@
 #researcher-profile { width: min(440px, 86vw); max-height: 84dvh; overflow-y: auto; box-sizing: border-box; }
 .researcher-heading { display: flex; align-items: center; gap: 14px; }
 #researcher-portrait { image-rendering: pixelated; flex: none; background: #111d32; border: 2px solid #526789; }
-#researcher-name { margin: 0; color: #fff1d6; font-size: 1.15rem; }
-#researcher-status { color: #ffd166; font-size: .9rem; }
+#researcher-name { margin: 0; color: #fff1d6; font-family: var(--retro-display); font-size: 1.15rem; text-transform: uppercase; letter-spacing: -.025em; }
+#researcher-status { color: #ffd166; font-family: var(--retro-display); font-size: .9rem; text-transform: uppercase; }
 #researcher-stats > div { display: grid; grid-template-columns: 95px 1fr; align-items: center; gap: 8px; font-size: .85rem; }
 #researcher-stats meter { width: 100%; height: 16px; accent-color: #5ce1e6; }
 #researcher-abilities { padding-left: 21px; margin: 10px 0; font-size: .95rem; line-height: 1.4; }

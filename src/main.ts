@@ -4,6 +4,7 @@ import { touchControls } from './touchControls';
 import { activateCardSelection, hideCard, moveCardSelection, setCardNote, showCard } from './card';
 import { animateDiscovery, hideDiscovery, openJournal, journal, recordDiscovery } from './discovery';
 import { DiscoverySequence } from './discoveryTiming';
+import { powerHudLayout, POWER_HUD_LABEL_Y, POWER_HUD_METER_Y, POWER_HUD_RIGHT } from './powerHudLayout';
 import { AvatarDoubleTap } from './avatarDoubleTap';
 import { toggleFullscreen } from './fullscreen';
 import { showGameUpdates } from './gameUpdates';
@@ -22,7 +23,7 @@ import { BONUS_LEDGE_Y, findBonusLedgeX, PASTA_SCANNER_ROUTE } from './bonusPlat
 import { HazardClock, knockbackVelocity } from './hazardTiming';
 import { JumpControl } from './jumpControl';
 import { AVATAR_ABILITIES, avatarUnlocked, playableAvatar, avatarSpeed, avatarHealth, avatarPowerMs, sampleInReach } from './avatarAbilities';
-import { biomeFor, makeAvatarArt, makeEnemyArt, makeTerrainArt, makeCollectibleArt, makeLandmarkArt, makeMenuBadgeArt, drawMainParallax } from './gameArt';
+import { biomeFor, makeAvatarArt, makeEnhancedAvatarArt, makeEnemyArt, makeTerrainArt, makeCollectibleArt, makeLandmarkArt, makeMenuBadgeArt, drawMainParallax } from './gameArt';
 import { formatTime, levelScores, missionBonuses, sampleSummary, saveLevelScore, SCIENCE_REWARD } from './scoring';
 import { scienceChallenges } from './scienceChallenges';
 import {
@@ -33,6 +34,7 @@ import { levelRoutes } from './levelRoutes';
 import { SECRET_ROOM_SCENE, SecretRoomScene } from './secretRoomScene';
 import { ROOM_DROP_Y, ROOM_FLOOR_Y, ROOM_LAND_Y, ROOM_REWARD, secretRoomSites } from './secretRoomSites';
 import { drawHealth, drawTimer, scorePopup, pixelBurst, LandingDust, RETRO_FONT } from './playFeedback';
+import { avatarTextureKey } from './enhancedAvatars';
 
 const shell = document.querySelector<HTMLElement>('#game-shell')!;
 const openMenuDialog = () => document.querySelector<HTMLDialogElement>('.menu-dialog[open]');
@@ -70,7 +72,8 @@ class BootScene extends Phaser.Scene{
   preload(){preloadExoArt(this)}
   create(){
     this.makeTextures();
-    const lion = this.textures.get('lion').getSourceImage();
+    const lionKey = avatarTextureKey('lion', undefined, currentGraphicsMode(), key => this.textures.exists(key));
+    const lion = this.textures.get(lionKey).getSourceImage();
     if (lion instanceof HTMLCanvasElement) {
       const portrait = document.querySelector<HTMLImageElement>('#welcome-lion')!;
       portrait.src = lion.toDataURL();
@@ -84,6 +87,7 @@ class BootScene extends Phaser.Scene{
     texture('pixel',1,1,()=>g.fillStyle(0xffffff).fillRect(0,0,1,1));
     makeCollectibleArt(g,texture);
     makeAvatarArt(g,texture);
+    makeEnhancedAvatarArt(g,texture);
     makeTerrainArt(g,texture);
     makeEnemyArt(g,texture);
     makeLandmarkArt(g,texture);
@@ -170,8 +174,8 @@ class MenuScene extends Phaser.Scene{
     this.selectWorld(previousWorld>=0?previousWorld:this.world);
     const previousLevel=RESEARCH_WORLDS[this.world].levels.findIndex(level=>level.code===data?.level);
     if(previousLevel>=0)this.selectLevel(previousLevel);
-    this.avatar=readAvatar();this.avatarCards=[];this.avatarSprites=[];this.avatarLocks=[];this.add.rectangle(970,495,480,178,0x081a35,.96).setStrokeStyle(3,0x5ce1e6);this.add.text(970,424,isTouchLayout()?'CHOOSE YOUR AVATAR':'CHOOSE YOUR AVATAR  •  C / LB / RB',{fontFamily:'Arial, sans-serif',fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5);AVATARS.forEach((a,i)=>{const x=800+i*113;const card=this.add.rectangle(x,498,103,108,0x17345c).setStrokeStyle(2,0x5ce1e6).setInteractive({useHandCursor:true});this.avatarCards.push(card);this.avatarSprites.push(this.add.image(x,482,a.key).setScale(.95));this.avatarLocks.push(this.add.graphics({x:x+25,y:450}).fillStyle(0x1c1731).fillRect(0,0,20,20).fillStyle(0xffd166).fillRect(4,8,12,10).fillRect(6,2,8,2).fillRect(4,4,2,6).fillRect(14,4,2,6).fillStyle(0x1c1731).fillRect(9,11,2,4));this.add.text(x,527,a.name,{fontFamily:'Arial, sans-serif',fontSize:'12px',fontStyle:'900',color:'#fff',align:'center',wordWrap:{width:96}}).setOrigin(.5);card.on('pointerdown',(pointer:Phaser.Input.Pointer)=>this.tapAvatar(i,pointer))});this.avatarLabel=this.add.text(751,570,'',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#b9d4ef'}).setOrigin(0,.5);
-    this.add.text(1190,570,isTouchLayout()?'Double-tap for profile':'E / X: profile',{fontFamily:'Arial, sans-serif',fontSize:'12px',color:'#9fbcdb'}).setOrigin(1,.5);
+    this.avatar=readAvatar();this.avatarCards=[];this.avatarSprites=[];this.avatarLocks=[];this.add.rectangle(970,495,480,178,0x081a35,.96).setStrokeStyle(3,0x5ce1e6);this.add.text(970,424,isTouchLayout()?'CHOOSE YOUR AVATAR':'CHOOSE YOUR AVATAR  •  C / LB / RB',{fontFamily:RETRO_FONT,fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5);AVATARS.forEach((a,i)=>{const x=800+i*113;const card=this.add.rectangle(x,498,103,108,0x17345c).setStrokeStyle(2,0x5ce1e6).setInteractive({useHandCursor:true});this.avatarCards.push(card);this.avatarSprites.push(this.add.image(x,482,avatarTextureKey(a.key, undefined, currentGraphicsMode(), key => this.textures.exists(key))).setScale(.95));this.avatarLocks.push(this.add.graphics({x:x+25,y:450}).fillStyle(0x1c1731).fillRect(0,0,20,20).fillStyle(0xffd166).fillRect(4,8,12,10).fillRect(6,2,8,2).fillRect(4,4,2,6).fillRect(14,4,2,6).fillStyle(0x1c1731).fillRect(9,11,2,4));this.add.text(x,527,a.name,{fontFamily:RETRO_FONT,fontSize:'12px',fontStyle:'900',color:'#fff',align:'center',wordWrap:{width:96}}).setOrigin(.5);card.on('pointerdown',(pointer:Phaser.Input.Pointer)=>this.tapAvatar(i,pointer))});this.avatarLabel=this.add.text(751,570,'',{fontFamily:RETRO_FONT,fontSize:'13px',color:'#b9d4ef'}).setOrigin(0,.5);
+    this.add.text(1190,570,isTouchLayout()?'Double-tap for profile':'E / X: profile',{fontFamily:RETRO_FONT,fontSize:'12px',color:'#9fbcdb'}).setOrigin(1,.5);
     this.selectAvatar(this.avatar,true);this.input.keyboard?.on('keydown-C',()=>this.selectAvatar(this.avatar+1));this.input.keyboard?.on('keydown-E',(event:KeyboardEvent)=>{if(!event.repeat)this.openResearcherProfile()});
     const profileKey=(event:KeyboardEvent)=>{if(this.profileDialog.open&&!event.repeat&&['e','escape'].includes(event.key.toLowerCase())){event.preventDefault();event.stopImmediatePropagation();this.profileDialog.close()}};
     const restoreKeyboard=()=>{if(this.input.keyboard)this.input.keyboard.enabled=true};
@@ -282,7 +286,8 @@ class MenuScene extends Phaser.Scene{
   }
   updateProfilePortrait(time:number){
     const key=AVATARS[this.avatar].key;
-    const frame=this.menuMotion.matches?key:`${key}-run${Math.floor(time/120)%4}`;
+    const pose=this.menuMotion.matches?undefined:`run${Math.floor(time/120)%4}`;
+    const frame=avatarTextureKey(key, pose, currentGraphicsMode(), texture => this.textures.exists(texture));
     let url=this.portraitFrames.get(frame);
     if(!url){const source=this.textures.get(frame).getSourceImage();if(source instanceof HTMLCanvasElement){url=source.toDataURL();this.portraitFrames.set(frame,url)}}
     if(url&&this.profileImage.getAttribute('src')!==url)this.profileImage.src=url;
@@ -302,7 +307,7 @@ class MenuScene extends Phaser.Scene{
   updateVolumeLabel(){this.volumeLabel?.setText(`${Math.round(this.musicVolume*100)}%`)}
   update(time:number,delta:number){
     if(!this.menuMotion.matches){for(const {star,speed} of this.menuStars){star.x-=speed*Math.min(delta,50)/1000;if(star.x< -4)star.x+=GAME_WIDTH+8;}}
-    this.avatarSprites.forEach((sprite,i)=>{const key=AVATARS[i].key;const frame=i===this.avatar&&!this.menuMotion.matches?`${key}-run${Math.floor(time/120)%4}`:key;if(sprite.texture.key!==frame)sprite.setTexture(frame);});
+    this.avatarSprites.forEach((sprite,i)=>{const key=AVATARS[i].key;const pose=i===this.avatar&&!this.menuMotion.matches?`run${Math.floor(time/120)%4}`:undefined;const frame=avatarTextureKey(key, pose, currentGraphicsMode(), k => this.textures.exists(k));if(sprite.texture.key!==frame){sprite.setTexture(frame);if(frame.startsWith('hd-avatar-'))this.textures.get(frame).setFilter(Phaser.Textures.FilterMode.LINEAR);}});
     const pad=this.input.gamepad?.getPad(0), x=Boolean(pad?.X), lb=Boolean(pad?.L1), rb=Boolean(pad?.R1), a=Boolean(pad?.A);
     const scanPressed=x&&!this.prevAvatarX, previous=lb&&!this.prevAvatarLB, next=rb&&!this.prevAvatarRB, launchPressed=a&&!this.prevMenuA;
     this.prevAvatarX=x;this.prevAvatarLB=lb;this.prevAvatarRB=rb;this.prevMenuA=a;
@@ -397,7 +402,8 @@ class LevelScene extends Phaser.Scene{
     this.varyLayout();this.setupResearchHazards();this.setupVolleys();this.createScienceFeatures();this.ensurePlatformClearance();this.createSecrets();this.createScienceStation();this.createSecretHatch();
     this.avatarKey=AVATARS[readAvatar()].key;this.abilities=AVATAR_ABILITIES[this.avatarKey];this.health=avatarHealth(this.abilities);
     this.hurtPoseUntil=0;
-    this.player=this.physics.add.sprite(160,500,this.avatarKey).setCollideWorldBounds(true).setDepth(10);this.player.body?.setSize(30,54).setOffset(7,3);this.player.setMaxVelocity(avatarSpeed(this.abilities),900).setDragX(1500);
+    const avatarFrame=avatarTextureKey(this.avatarKey, undefined, currentGraphicsMode(), key => this.textures.exists(key));
+    this.player=this.physics.add.sprite(160,500,avatarFrame).setCollideWorldBounds(true).setDepth(10);if(avatarFrame.startsWith('hd-avatar-'))this.textures.get(avatarFrame).setFilter(Phaser.Textures.FilterMode.LINEAR);this.player.body?.setSize(30,54).setOffset(7,3);this.player.setMaxVelocity(avatarSpeed(this.abilities),900).setDragX(1500);
     this.aboveScreenMarker=this.add.graphics({x:0,y:4}).setScrollFactor(1,0).setDepth(99).setVisible(false);
     this.aboveScreenMarker.fillStyle(0x1c1731).fillRect(-3,0,6,2).fillRect(-5,2,10,2).fillRect(-7,4,14,2).fillRect(-9,6,18,8);
     this.aboveScreenMarker.fillStyle(0xffd166).fillRect(-2,2,4,2).fillRect(-4,4,8,2).fillRect(-6,6,12,2).fillRect(-7,8,14,4);
@@ -417,11 +423,11 @@ class LevelScene extends Phaser.Scene{
     this.healthIcons=this.add.graphics({x:348,y:28}).setScrollFactor(0).setDepth(101);
     this.timerMeters=this.add.graphics().setScrollFactor(0).setDepth(101);
     this.powerCues=this.add.graphics().setDepth(11);
-    this.powerLabels=Array.from({length:4},()=>this.add.text(0,103,'',{fontFamily:'system-ui, sans-serif',fontSize:'15px',fontStyle:'bold',color:'#fff',backgroundColor:'#07152f',padding:{x:4,y:2}}).setScrollFactor(0).setDepth(101));
+    this.powerLabels=Array.from({length:4},()=>this.add.text(0,POWER_HUD_LABEL_Y,'',{fontFamily:RETRO_FONT,fontSize:'13px',fontStyle:'bold',color:'#fff1d6',backgroundColor:'#07152f',stroke:'#1c1731',strokeThickness:3,padding:{x:5,y:3}}).setScrollFactor(0).setDepth(101));
     this.add.image(211,37,this.art(this.levelCode.startsWith('EXO')?'token':'sample')).setDisplaySize(24,24).setScrollFactor(0).setDepth(101);
-    this.scannerHud=this.add.text(92,55,'',{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:'#8deeff',stroke:'#07152f',strokeThickness:5}).setScrollFactor(0).setDepth(100);this.scanRing=this.add.circle(0,0,20,0x5ce1e6,.08).setStrokeStyle(3,0x5ce1e6,.8).setDepth(9).setVisible(false);
-    this.message=this.add.text(GAME_WIDTH/2,105,'',{fontFamily:'Arial, sans-serif',fontSize:'21px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:18,y:10}}).setOrigin(.5).setScrollFactor(0).setDepth(100).setAlpha(0);
-    const quit=this.add.text(GAME_WIDTH-24,24,'ESC / Q / B  MAIN MENU',{fontFamily:'Arial, sans-serif',fontSize:'16px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(1,0).setScrollFactor(0).setDepth(400).setInteractive({useHandCursor:true});const quitHint=this.add.text(GAME_WIDTH-24,68,'P  PAUSE     F  FULLSCREEN',{fontFamily:'Arial, sans-serif',fontSize:'15px',color:'#bad2ec',stroke:'#07152f',strokeThickness:5}).setOrigin(1,0).setScrollFactor(0).setDepth(100);
+    this.scannerHud=this.add.text(92,55,'',{fontFamily:RETRO_FONT,fontSize:'15px',fontStyle:'900',color:'#8deeff',stroke:'#07152f',strokeThickness:5,shadow:{offsetX:2,offsetY:2,color:'#1c1731',blur:0,fill:true}}).setScrollFactor(0).setDepth(100);this.scanRing=this.add.circle(0,0,20,0x5ce1e6,.08).setStrokeStyle(3,0x5ce1e6,.8).setDepth(9).setVisible(false);
+    this.message=this.add.text(GAME_WIDTH/2,105,'',{fontFamily:RETRO_FONT,fontSize:'20px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',stroke:'#fff1d6',strokeThickness:1,padding:{x:18,y:10}}).setOrigin(.5).setScrollFactor(0).setDepth(100).setAlpha(0);
+    const quit=this.add.text(GAME_WIDTH-24,24,'ESC / Q / B  MAIN MENU',{fontFamily:RETRO_FONT,fontSize:'15px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',stroke:'#fff1d6',strokeThickness:1,padding:{x:12,y:7}}).setOrigin(1,0).setScrollFactor(0).setDepth(400).setInteractive({useHandCursor:true});const quitHint=this.add.text(GAME_WIDTH-24,68,'P  PAUSE     F  FULLSCREEN',{fontFamily:RETRO_FONT,fontSize:'14px',color:'#bad2ec',stroke:'#07152f',strokeThickness:5,shadow:{offsetX:2,offsetY:2,color:'#1c1731',blur:0,fill:true}}).setOrigin(1,0).setScrollFactor(0).setDepth(100);
     const updateTouchLayout=()=>{quit.setVisible(!isTouchLayout());quitHint.setVisible(!isTouchLayout());};
     updateTouchLayout();
     const touchLayoutObserver = new MutationObserver(updateTouchLayout);
@@ -1035,8 +1041,8 @@ class LevelScene extends Phaser.Scene{
     }else if(Math.abs(body.velocity.x)>35){
       pose=`run${this.reducedArtMotion.matches?0:Math.floor(time/95)%4}`;
     }
-    const texture=pose?`${this.avatarKey}-${pose}`:this.avatarKey;
-    if(this.player.texture.key!==texture)this.player.setTexture(texture);
+    const texture=avatarTextureKey(this.avatarKey, pose || undefined, currentGraphicsMode(), key => this.textures.exists(key));
+    if(this.player.texture.key!==texture){this.player.setTexture(texture);if(texture.startsWith('hd-avatar-'))this.textures.get(texture).setFilter(Phaser.Textures.FilterMode.LINEAR);}
   }
 
   updatePlayHud(time:number){
@@ -1061,15 +1067,26 @@ class LevelScene extends Phaser.Scene{
       ...(speed?[{label:powerDetails(this.levelCode,this.activeSpeed).hud,fraction:(this.speedUntil-time)/avatarPowerMs(this.abilities,POWERUPS[this.activeSpeed].duration),color:0xffd166}]:[]),
       ...(this.time.now<this.evidenceUntil?[{label:'2× EVIDENCE',fraction:(this.evidenceUntil-time)/avatarPowerMs(this.abilities,POWERUPS.evidence.duration),color:0xb9f58e}]:[]),
     ];
-    let left=24;
     this.powerLabels.forEach((label,i)=>{
       const power=powers[i];
       label.setVisible(Boolean(power));
-      if(!power)return;
-      label.setX(left).setText(power.label);
-      drawTimer(this.timerMeters,left+3,125,power.fraction,power.color);
-      left+=Math.max(66,label.width)+10;
+      if(power)label.setText(power.label);
     });
+    if(powers.length){
+      // Reserve the actual touch-control area on small landscape displays.
+      let right=POWER_HUD_RIGHT;
+      if(isTouchLayout()){
+        const controls=document.querySelector<HTMLElement>('#touch-controls .top-actions')?.getBoundingClientRect();
+        const canvas=this.game.canvas.getBoundingClientRect();
+        if(controls&&controls.width>0&&canvas.width>0)right=Math.min(right,(controls.left-canvas.left)*GAME_WIDTH/canvas.width-12);
+      }
+      const slots=powerHudLayout(this.timeHud.x+this.timeHud.displayWidth,this.powerLabels.slice(0,powers.length).map(label=>label.width),right);
+      powers.forEach((power,i)=>{
+        const {x,scale}=slots[i];
+        this.powerLabels[i].setX(x).setScale(scale,1);
+        drawTimer(this.timerMeters,x+3*scale,POWER_HUD_METER_Y,power.fraction,power.color,scale);
+      });
+    }
 
     const {x,y}=this.player;
     const cues=this.powerCues.clear();

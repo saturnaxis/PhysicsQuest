@@ -25,10 +25,10 @@ export function drawHealth(graphics: Phaser.GameObjects.Graphics, health: number
   }
 }
 
-export function drawTimer(graphics: Phaser.GameObjects.Graphics, x: number, y: number, fraction: number, color: number) {
+export function drawTimer(graphics: Phaser.GameObjects.Graphics, x: number, y: number, fraction: number, color: number, scaleX = 1) {
   for (let i = 0; i < 6; i++) {
-    graphics.fillStyle(0x07152f).fillRect(x + i * 10, y, 9, 6);
-    graphics.fillStyle(i < Math.ceil(fraction * 6) ? color : 0x526789).fillRect(x + i * 10 + 1, y + 1, 7, 4);
+    graphics.fillStyle(0x07152f).fillRect(x + i * 10 * scaleX, y, 9 * scaleX, 6);
+    graphics.fillStyle(i < Math.ceil(fraction * 6) ? color : 0x526789).fillRect(x + (i * 10 + 1) * scaleX, y + 1, 7 * scaleX, 4);
   }
 }
 

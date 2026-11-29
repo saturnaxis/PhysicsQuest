@@ -6,6 +6,15 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.06
+
+- Add Enhanced character sprites for all four avatars across the menu, expeditions and secret rooms. Enhanced mode now swaps in richer offline-generated portrait, idle and run/jump frames while preserving the original frame size, hitboxes and Classic fallback.
+- Apply a visual consistency pass to short-form interface text: active power labels, scanner status, HUD callouts, menu avatar labels and other button-style overlays now use the same retro display treatment as the rest of the 0.7 UI.
+
+## 0.7.05
+
+- Move active power-up names and countdown meters beside the expedition clock, above the scanner status and clear of the transit graph. Fit concurrent powers into the available space and reserve the touch Pause/Menu controls. No changes to power-up effects or secret rooms.
+
 ## 0.7.04
 
 - Add 51 locally generated Enhanced foreground WebP textures: four terrain families, nuclear pasta platforms, research stations and solar array, optional lab apparatus, emitter bases, checkpoints, samples, all nine power-ups, pulsar and all five antagonist sprites. Keep the native Classic texture dimensions, collision sizes and exit bounds; independent Classic fallback for missing art. Secret rooms and existing Enhanced backgrounds remain unchanged.
