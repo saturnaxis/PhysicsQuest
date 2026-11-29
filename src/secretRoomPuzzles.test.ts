@@ -37,7 +37,7 @@ describe('pilot secret rooms', () => {
     expect(ARCHIVE_GATE.x).toBe(1520);
     expect(ARCHIVE_GATE.y).toBe(0);
     expect(ARCHIVE_GATE.height).toBe(720);
-    expect(ARCHIVE_LEDGE_LAYOUT.some(([x])=>x===1554)).toBe(false);
+    expect(ARCHIVE_LEDGE_LAYOUT.some(([x])=>Number(x)===1554)).toBe(false);
     expect(ARCHIVE_LEDGE_LAYOUT.some(([x,top])=>x===1437&&top===445)).toBe(true);
   });
   it('offers three physical shapes with only Lasagna fitting the socket', () => {
