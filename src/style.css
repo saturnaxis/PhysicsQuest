@@ -387,3 +387,6 @@
 #graphics-mode { color: #bdeff2 !important; }
 #graphics-mode [data-mode-label] { color: #ffd166; font-weight: 800; }
 #graphics-mode[aria-pressed="true"] { background: #214456; border-color: #7be4b1; }
+
+/* Smooth shading only for Enhanced portraits; the canvas keeps its existing scaling. */
+#researcher-portrait[data-graphics-mode="enhanced"], #welcome-lion[data-graphics-mode="enhanced"] { image-rendering: auto; }

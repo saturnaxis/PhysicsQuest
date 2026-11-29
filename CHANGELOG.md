@@ -6,6 +6,10 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.07
+
+- Replace Enhanced avatar art with locally bundled, shaded cartoon sprites for Lion Cub, Lion Scientist, Einstein and Marie Curie. Preserve Classic artwork, the 44 × 58 frame dimensions, body size, animation keys, abilities and all puzzle behavior. Idle and four running poses are individually illustrated; airborne and hurt poses are derived from those poses. All 36 frames load before the menu, with complete per-avatar Classic fallback if a texture is missing. Use the same artwork in the menu, researcher profile and all playable scenes.
+
 ## 0.7.06
 
 - Add Enhanced character sprites for all four avatars across the menu, expeditions and secret rooms. Enhanced mode now swaps in richer offline-generated portrait, idle and run/jump frames while preserving the original frame size, hitboxes and Classic fallback.

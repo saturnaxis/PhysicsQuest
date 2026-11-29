@@ -191,3 +191,7 @@ Both modes use the revised antagonist projectile system: 620 px maximum range, 4
 ### Power-up HUD placement (v0.7.05)
 
 Active power-up names and countdown bars appear immediately to the right of the clock in every main expedition, in both graphics modes. The transit light curve stays unobstructed. Multiple active powers share the row without covering the Pause/Menu controls.
+
+### Cartoon researchers (v0.7.07)
+
+Enhanced mode now features rounded, shaded cartoon versions of all four researchers in the menu, researcher profile, main expeditions and secret rooms. Classic keeps the original pixel art. The game still uses the same character abilities, animation timing and collision geometry. All 36 local WebP frames are included in the offline cache. If a character's Enhanced animation set is incomplete, the game uses that character's Classic artwork instead.

@@ -23,7 +23,7 @@ import { BONUS_LEDGE_Y, findBonusLedgeX, PASTA_SCANNER_ROUTE } from './bonusPlat
 import { HazardClock, knockbackVelocity } from './hazardTiming';
 import { JumpControl } from './jumpControl';
 import { AVATAR_ABILITIES, avatarUnlocked, playableAvatar, avatarSpeed, avatarHealth, avatarPowerMs, sampleInReach } from './avatarAbilities';
-import { biomeFor, makeAvatarArt, makeEnhancedAvatarArt, makeEnemyArt, makeTerrainArt, makeCollectibleArt, makeLandmarkArt, makeMenuBadgeArt, drawMainParallax } from './gameArt';
+import { biomeFor, makeAvatarArt, makeEnemyArt, makeTerrainArt, makeCollectibleArt, makeLandmarkArt, makeMenuBadgeArt, drawMainParallax } from './gameArt';
 import { formatTime, levelScores, missionBonuses, sampleSummary, saveLevelScore, SCIENCE_REWARD } from './scoring';
 import { scienceChallenges } from './scienceChallenges';
 import {
@@ -34,7 +34,7 @@ import { levelRoutes } from './levelRoutes';
 import { SECRET_ROOM_SCENE, SecretRoomScene } from './secretRoomScene';
 import { ROOM_DROP_Y, ROOM_FLOOR_Y, ROOM_LAND_Y, ROOM_REWARD, secretRoomSites } from './secretRoomSites';
 import { drawHealth, drawTimer, scorePopup, pixelBurst, LandingDust, RETRO_FONT } from './playFeedback';
-import { avatarTextureKey } from './enhancedAvatars';
+import { avatarTextureKey, ENHANCED_AVATAR_ASSETS } from './enhancedAvatars';
 
 const shell = document.querySelector<HTMLElement>('#game-shell')!;
 const openMenuDialog = () => document.querySelector<HTMLDialogElement>('.menu-dialog[open]');
@@ -69,14 +69,20 @@ window.addEventListener('pointerdown',resumeMusic);window.addEventListener('keyd
 
 class BootScene extends Phaser.Scene{
   constructor(){super('boot')}
-  preload(){preloadExoArt(this)}
+  preload(){
+    preloadExoArt(this);
+    // Load both visual sets before the menu: toggling graphics is instantaneous.
+    for(const asset of ENHANCED_AVATAR_ASSETS)this.load.image(asset.key, `${import.meta.env.BASE_URL}${asset.file}`);
+  }
   create(){
     this.makeTextures();
+    for(const asset of ENHANCED_AVATAR_ASSETS)if(this.textures.exists(asset.key))this.textures.get(asset.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const lionKey = avatarTextureKey('lion', undefined, currentGraphicsMode(), key => this.textures.exists(key));
     const lion = this.textures.get(lionKey).getSourceImage();
-    if (lion instanceof HTMLCanvasElement) {
+    if (lion instanceof HTMLCanvasElement || lion instanceof HTMLImageElement) {
       const portrait = document.querySelector<HTMLImageElement>('#welcome-lion')!;
-      portrait.src = lion.toDataURL();
+      portrait.src = lion instanceof HTMLCanvasElement ? lion.toDataURL() : lion.src;
+      portrait.dataset.graphicsMode = lionKey.startsWith('hd-avatar-') ? 'enhanced' : 'classic';
       portrait.hidden = false;
     }
     this.scene.start('menu');
@@ -87,7 +93,6 @@ class BootScene extends Phaser.Scene{
     texture('pixel',1,1,()=>g.fillStyle(0xffffff).fillRect(0,0,1,1));
     makeCollectibleArt(g,texture);
     makeAvatarArt(g,texture);
-    makeEnhancedAvatarArt(g,texture);
     makeTerrainArt(g,texture);
     makeEnemyArt(g,texture);
     makeLandmarkArt(g,texture);
@@ -289,7 +294,8 @@ class MenuScene extends Phaser.Scene{
     const pose=this.menuMotion.matches?undefined:`run${Math.floor(time/120)%4}`;
     const frame=avatarTextureKey(key, pose, currentGraphicsMode(), texture => this.textures.exists(texture));
     let url=this.portraitFrames.get(frame);
-    if(!url){const source=this.textures.get(frame).getSourceImage();if(source instanceof HTMLCanvasElement){url=source.toDataURL();this.portraitFrames.set(frame,url)}}
+    if(!url){const source=this.textures.get(frame).getSourceImage();if(source instanceof HTMLCanvasElement||source instanceof HTMLImageElement){url=source instanceof HTMLCanvasElement?source.toDataURL():source.src;this.portraitFrames.set(frame,url)}}
+    this.profileImage.dataset.graphicsMode=frame.startsWith('hd-avatar-')?'enhanced':'classic';
     if(url&&this.profileImage.getAttribute('src')!==url)this.profileImage.src=url;
   }
   selectLevel(index:number){
