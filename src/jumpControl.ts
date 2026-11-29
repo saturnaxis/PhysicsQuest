@@ -26,7 +26,7 @@ export class JumpControl {
     this.used = 1;
   }
 
-  step(time: number, supported: boolean, velocityY: number, pressed: boolean, held: boolean, boosted: boolean) {
+  step(time: number, supported: boolean, velocityY: number, pressed: boolean, held: boolean, boosted: boolean, doubleJumpHeight = 1) {
     // A contact flag can survive the takeoff frame. Upward motion is airborne.
     const grounded = supported && velocityY >= 0;
     if (grounded) {
@@ -42,7 +42,7 @@ export class JumpControl {
         this.clearBuffer();
         this.groundedUntil = -Infinity;
         this.used = groundJump ? 1 : MAX_JUMPS;
-        const speed = boosted ? BOOSTED_JUMP_SPEED : JUMP_SPEED;
+        const speed = (boosted ? BOOSTED_JUMP_SPEED : JUMP_SPEED) * (groundJump ? 1 : Math.sqrt(doubleJumpHeight));
         this.cutSpeed = groundJump && held ? speed * .52 : 0;
         // Keep the second jump's full reach for players who double-tap.
         return { velocity: groundJump && !held ? -speed * .52 : -speed, launched: true };

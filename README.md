@@ -22,7 +22,8 @@ Open the GitHub Pages address shown under **Settings → Pages**. Select a resea
 | Return to the menu | Esc or Q | B | **Menu** on touchscreens, **MAIN MENU** on desktop |
 | Restart the level | R | | **Play again** on the results card |
 | Toggle full screen | F during a level | | **Full screen** on the main menu, where supported |
-| Change avatar on the menu | C | X | Select a portrait |
+| Change avatar on the menu | C | LB / RB | Select a portrait |
+| Inspect highlighted researcher | E | X | Scan button |
 | Adjust or mute music on the menu | `[`, `]`, or M | | **−**, **+**, or **Mute** |
 
 Choose Lion Cub, Lion Scientist, Einstein, or Marie Curie. All four have the same movement and collision size.
@@ -141,3 +142,25 @@ Runtime-generated pixel art now extends to collectibles, power-ups, checkpoint m
 ### Avatar facing correction (v0.6.34)
 
 All four avatars now use a clear right-facing profile and a four-frame side-view running stride. The existing sprite mirroring handles leftward movement. Texture dimensions, input handling and physics remain unchanged.
+
+
+### Researcher progression (v0.6.35)
+
+The existing main menu keeps all four avatar cards visible. Choose a card or cycle with C / controller LB or RB. Press Scan (E / controller X / the Scan button) to open its profile; close with E, Esc, X, B, or Close. Locked researchers may be inspected, but choose an unlocked researcher before starting an expedition. Previous level completion records automatically qualify for unlocks.
+
+| Researcher | Unlock | Main-expedition bonuses |
+|---|---|---|
+| Lion Cub | Available immediately | +15% run speed and midair acceleration; +10% second-jump height |
+| Lion Scientist | EXO-1 and EXO-2 | Four hearts; +30% damage immunity interval; easier valid stomps |
+| Einstein | NS-1 and NS-2 | +30% scan range; 8s active scan; 7s reactivation timer measured from activation |
+| Marie Curie | CM-1 and CM-2 | +30% timed power-up duration; +25% sample pickup reach |
+
+All expeditions remain open. Abilities are passive and do not alter secret-room challenge physics or scanner timing. No score records are reset; the existing shared leaderboard and health/time bonuses remain in place.
+
+### Main-menu badge legend (v0.6.36)
+
+The legend beside the control instructions uses the same gold star (level completed) and cyan key (secret room solved) icons as the level cards. It is visible on desktop and touch layouts.
+
+### Discovery recall and open ceiling (v0.6.37)
+
+Discovery summaries appear for 3–5 seconds with a 1.5-second gap between automatic cards. Press Scan (E / controller X / touch Scan) to reread the most recently displayed card for seven seconds, even during scanner cooldown. Turning an active scanner off does not recall a card. Newly earned discoveries take precedence; the journal retains the full text. Main-level jumps can travel above the screen without a ceiling collision; the camera stays vertically fixed and a gold marker indicates the avatar while fully off-screen. Secret rooms retain their existing boundaries.

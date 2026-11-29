@@ -1,5 +1,6 @@
 import { DISCOVERIES, type Discovery } from './gameData';
 import { RESEARCH_LESSONS } from './researchData';
+import { discoverySummary, discoveryDuration, DISCOVERY_FADE_MS } from './discoveryTiming';
 
 const toast = document.querySelector<HTMLElement>('#discovery-toast')!;
 export const journal = document.querySelector<HTMLDialogElement>('#discovery-journal')!;
@@ -27,17 +28,21 @@ export function recordDiscovery(key: string) {
   }
 }
 
-export function animateDiscovery(discovery: Discovery) {
-  const summary = discovery.body.split(/(?<=[.!?])\s/, 1)[0];
-  const duration = summary.length > 110 ? 8000 : 5000;
+export function animateDiscovery(discovery: Discovery, recalled = false) {
+  const summary = discoverySummary(discovery.body);
+  const duration = discoveryDuration(summary, recalled);
+  toast.getAnimations().forEach(animation => animation.cancel());
   const title = document.createElement('strong');
   title.textContent = discovery.title;
   const body = document.createElement('p');
   body.textContent = summary;
-  toast.replaceChildren(title, body);
+  const hint = document.createElement('small');
+  hint.className = 'discovery-recall-hint';
+  hint.textContent = 'Scan to read again';
+  toast.replaceChildren(title, body, hint);
   toast.hidden = false;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    toast.animate([{ opacity: 1 }, { opacity: 0 }], { delay: duration - 350, duration: 350, fill: 'forwards' });
+    toast.animate([{ opacity: 1 }, { opacity: 0 }], { delay: duration - DISCOVERY_FADE_MS, duration: DISCOVERY_FADE_MS, fill: 'forwards' });
   }
   return duration;
 }

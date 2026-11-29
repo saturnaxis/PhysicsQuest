@@ -6,6 +6,22 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.6.37
+
+- Shortened discovery toasts to 3–5 seconds by summary word count, with a 1.5-second gap between cards, compact spacing and a 250 ms fade. Scan recalls the latest displayed discovery for seven seconds, including during scanner cooldown; new discoveries take priority.
+- Disabled only the upper physics-world boundary in main expeditions so jumps can travel naturally above the fixed camera. Added a static gold position marker for fully off-screen avatars. Secret-room bounds and jump mechanics remain unchanged.
+
+## 0.6.36
+
+- Added a permanent main-menu badge legend beside the control instructions: gold star for a completed level and cyan key for a solved secret room. Existing layout, badge criteria and saved progress remain unchanged.
+
+## 0.6.35
+
+- Added four playable researcher ability profiles: Cub mobility, Lion Scientist defense, Einstein scanner and Marie Curie power-up/sample reach.
+- Unlock Lion Scientist after both EXO levels, Einstein after both NS levels, and Curie after both CM levels. Existing completion records grant access automatically; all eight levels remain accessible.
+- Keep the existing menu card positions. Dim locked avatars and show a padlock. Open the researcher profile only through Scan (E / controller X / menu Scan button); cycle avatars with C or controller LB/RB.
+- Apply abilities in main expeditions only. Secret room movement, scanner, geometry, and scientific puzzle behavior remain standardized. No extra dependencies or remote assets.
+
 ## 0.6.34
 
 - Redrew all four avatars as right-facing side profiles, with forward-pointing boots, rear hair/mane details and a clearer four-frame run cycle. Existing left/right mirroring, texture sizes and gameplay collision geometry are unchanged.
