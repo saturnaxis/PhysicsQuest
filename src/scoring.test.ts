@@ -25,7 +25,7 @@ describe('mission scoring', () => {
     expect(missionBonuses(3, 0).time).toBeLessThan(SCIENCE_REWARD);
     expect(missionBonuses(2, 120)).toEqual({ completion: 3000, health: 1000, time: 480 });
     expect(missionBonuses(1, 420).time).toBe(0);
-    expect(sampleSummary(17, 1)).toBe('17 data samples  •  1 secret sample');
+    expect(sampleSummary(17, 1, 3)).toBe('17 data samples  •  Hidden data 1/3');
   });
 });
 

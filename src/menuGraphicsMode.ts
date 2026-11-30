@@ -1,8 +1,9 @@
+import { store } from './safeStorage';
 import { GRAPHICS_MODE_KEY, readGraphicsMode, toggleGraphicsMode } from './graphicsMode';
 
 const button = document.querySelector<HTMLButtonElement>('#graphics-mode')!;
 const label = button.querySelector<HTMLElement>('[data-mode-label]')!;
-let mode = readGraphicsMode(localStorage);
+let mode = readGraphicsMode(store);
 
 export const currentGraphicsMode = () => mode;
 
@@ -17,7 +18,7 @@ button.addEventListener('keydown', event => {
 button.addEventListener('click', () => {
   if (button.hidden || document.querySelector('dialog[open]')) return;
   mode = toggleGraphicsMode(mode);
-  try { localStorage.setItem(GRAPHICS_MODE_KEY, mode); } catch { /* current session still works */ }
+  try { store.setItem(GRAPHICS_MODE_KEY, mode); } catch { /* current session still works */ }
   refresh();
 });
 

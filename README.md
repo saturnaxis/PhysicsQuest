@@ -100,6 +100,8 @@ Your scores, discoveries, unlocked researchers, and settings are saved locally o
 
 To get the latest version, select **Check for updates** on the main menu.
 
+If your browser blocks site storage, you can still play; progress and settings may only last for the current session.
+
 ## For developers
 
 Built with Phaser 3, TypeScript, and Vite. The game is published as a progressive web app through GitHub Pages.

@@ -6,6 +6,22 @@ Development releases use `0.Y.XX`. Increase `Y` for a major development mileston
 
 The earlier v15–v18 releases are mapped below from the original README. Their legacy labels are shown alongside the new milestone numbers.
 
+## 0.7.12
+
+- Address student playtest findings: reliable Enhanced portraits; session storage fallback; pause-safe scanner, powers and warnings; persistent pause banner; portrait orientation pause; corrected motion-lab acceleration; gentler velocity-limited camera turns.
+- Improve controller discovery, results selection, input-specific scanner hints, modal and fullscreen keyboard isolation, remembered mute volume and cross-tab PWA update prompts.
+- Distinguish required/extra samples, hidden data and room completion; arm the PER-2 Evidence Bonus until a correct lab explanation; check checkpoint respawn against active collision bodies; use the player's actual Arcade body for pulsar damage.
+- Correct the ideal spring/cart experiment's third-law force-pair question. Preserve existing levels, assets and puzzle mechanics.
+
+## 0.7.11
+
+- Adjust Easter-egg placement for clearer reading in play: the NS-2 lighthouse now stands on a solid base platform rather than inside a gap, the CM-2 OLED display now rests on a floor platform instead of hovering, and the PER-1 SPS spherical cow now appears as a faint upper-background prop in the style of the Voyager cameo.
+- Release archive packaging continues to place the repository contents directly at the ZIP root, and the filename no longer includes the word "root".
+
+## 0.7.10
+
+- Refine the NS-1 pasta Easter egg so it reads clearly during play: the plate is now shown directly as a larger face-on background prop in the upper play space, with reduced opacity so it sits behind the action instead of reading like a separate moon or collectible.
+
 ## 0.7.09
 
 - Refine the new Easter eggs so they read more clearly in-game: the neutron-star pasta joke is now shown as a face-on pasta moon, the tiny lighthouse sits directly on the base platform, the condensed-matter sky pattern becomes a molecule-style Leo constellation, the device Easter egg becomes a small OLED display, and the Physics Education spherical cow now more closely echoes the SPS-style reference sticker.

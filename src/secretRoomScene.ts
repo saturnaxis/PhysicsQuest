@@ -1,3 +1,4 @@
+import { firstConnected, isPortraitTouch } from './playtestFixes';
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, PLAYER_SPEED } from './gameData';
 import { JumpControl } from './jumpControl';
@@ -116,6 +117,9 @@ export class SecretRoomScene extends Phaser.Scene {
   private get graphTrack() { return this.room.level === 'PER-1'; }
   private get fairTest() { return this.room.level === 'PER-2'; }
   paused = false;
+  private orientationPaused=false;
+  private hatchLabel!: Phaser.GameObjects.Text;
+  private inputKind:'keyboard'|'gamepad'|'touch'='keyboard';
   private jump = new JumpControl();
   private jumpPressed = false;
   private prevA = false;
@@ -151,11 +155,11 @@ export class SecretRoomScene extends Phaser.Scene {
     this.bridgeReady=room.completed;
     this.solved = room.completed;
     this.leaving = false;
-    this.paused = false;
+    this.paused = false;this.orientationPaused=false;this.inputKind=isPortraitTouch()||document.documentElement.classList.contains('touch-layout')?'touch':'keyboard';
     this.jumped = false;
     this.jump.reset();
     this.jumpPressed = false;
-    const pad = this.input.gamepad?.getPad(0);
+    const pad = firstConnected(this.input.gamepad?.gamepads);
     this.prevA = Boolean(pad?.A);
     this.prevB = Boolean(pad?.B);
     this.prevX = Boolean(pad?.X);
@@ -245,7 +249,7 @@ export class SecretRoomScene extends Phaser.Scene {
     const textures=makeRoomTextures(this,room.accent);
     this.add.image(HATCH_X,FLOOR_TOP,textures.hatch).setOrigin(.5,1).setDepth(1);
     const touch=document.documentElement.classList.contains('touch-layout');
-    this.text(HATCH_X,485,touch?'Hatch':'Hatch · E / X', '#d7e9fa', 17).setStroke('#1c1731',4);
+    this.hatchLabel=this.text(HATCH_X,485,touch?'Hatch':'Hatch · E', '#d7e9fa', 17).setStroke('#1c1731',4);
     this.portalFrames=textures.open;
     this.portalLocked=textures.locked;
     this.portalSprite=this.add.image(0,0,textures.locked).setOrigin(.5,1);
@@ -261,13 +265,18 @@ export class SecretRoomScene extends Phaser.Scene {
     }
     this.input.keyboard!.on('keydown-ESC', () => this.exit(false));
     this.input.keyboard!.on('keydown-Q', () => this.exit(false));
-    this.input.keyboard!.on('keydown-P', () => this.togglePause());
+    this.input.keyboard!.on('keydown-P', () => {if(!isPortraitTouch())this.togglePause()});
     const returnHint=this.text(GAME_WIDTH-24,28,'ESC / Q / B  RETURN','#fff1cd',16).setOrigin(1,.5).setScrollFactor(0).setDepth(22).setStroke('#1c1731',4).setVisible(!touch);
     const layoutObserver=new MutationObserver(()=>returnHint.setVisible(!document.documentElement.classList.contains('touch-layout')));
     layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     this.events.once('shutdown',()=>{layoutObserver.disconnect();this.clearPastaExperiment();});
     touchControls.attach(() => this.togglePause(), () => this.exit(false), 'Return to level');
     touchControls.setAction('Scan','Scan');
+    const portrait=matchMedia('(orientation: portrait)');
+    const orientation=()=>{if(isPortraitTouch()&&!this.paused){this.orientationPaused=true;this.togglePause();}else if(!isPortraitTouch()&&this.orientationPaused){this.orientationPaused=false;this.togglePause();}};
+    portrait.addEventListener('change',orientation);window.addEventListener('resize',orientation);
+    this.events.once('shutdown',()=>{portrait.removeEventListener('change',orientation);window.removeEventListener('resize',orientation);});
+    orientation();
     this.input.keyboard!.on('keydown-F',()=>void toggleFullscreen());
   }
 
@@ -855,8 +864,8 @@ export class SecretRoomScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    if (this.leaving) return;
-    const pad = this.input.gamepad?.getPad(0);
+    if (this.leaving||isPortraitTouch()) return;
+    const pad = firstConnected(this.input.gamepad?.gamepads);
     const a = Boolean(pad?.A), b = Boolean(pad?.B), x = Boolean(pad?.X);
     const touchJump=touchControls.consume('jump');
     const jump=(a&&!this.prevA)||touchJump||this.jumpPressed;
@@ -864,6 +873,11 @@ export class SecretRoomScene extends Phaser.Scene {
     const keyUse=Phaser.Input.Keyboard.JustDown(this.keys.E);
     const touchUse=touchControls.consume('scan');
     const use=(x&&!this.prevX)||keyUse||touchUse;
+    const axisInput=pad?.axes[0]?.getValue()??0;
+    if(keyUse||this.cursor.left.isDown||this.cursor.right.isDown||this.keys.A.isDown||this.keys.D.isDown||this.jumpPressed)this.inputKind='keyboard';
+    else if(touchUse||touchJump||touchControls.isHeld('left')||touchControls.isHeld('right'))this.inputKind='touch';
+    else if(x||a||Math.abs(axisInput)>.25||pad?.left||pad?.right)this.inputKind='gamepad';
+    this.hatchLabel.setText(this.inputKind==='touch'?'Hatch':this.inputKind==='gamepad'?'Hatch · X':'Hatch · E');
     this.prevA = a;
     this.prevB = b;
     this.prevX = x;

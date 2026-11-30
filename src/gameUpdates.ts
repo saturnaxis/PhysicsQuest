@@ -17,11 +17,16 @@ const registration = workers?.register('./sw.js').catch(error => {
 let applying: ServiceWorker | undefined;
 let reloadPending = false;
 let checking = false;
+let previousController=workers?.controller;
 
 workers?.addEventListener('controllerchange', () => {
-  if (!applying || workers.controller !== applying) return;
-  reloadPending = true;
-  if (!checkButton.hidden) window.location.reload();
+  const next=workers?.controller;
+  if(!next||next===previousController)return;
+  const hadController=Boolean(previousController);previousController=next;
+  if(!hadController&&!applying)return; // first offline install is not an update
+  reloadPending=true;
+  if(applying){if(!checkButton.hidden)window.location.reload();return;}
+  applyButton.hidden=false;applyButton.disabled=false;applyButton.textContent='Reload game';status.textContent='Update installed in another tab. Reload to use it.';
 });
 
 checkButton.addEventListener('keydown', event => {
@@ -41,6 +46,7 @@ async function waitForInstall(worker: ServiceWorker) {
 }
 
 async function checkForUpdate() {
+  if(reloadPending){applyButton.hidden=false;applyButton.disabled=false;applyButton.textContent='Reload game';status.textContent='Update installed. Reload to use it.';return;}
   if (checking || applying) return;
   checking = true;
   applyButton.hidden = true;
@@ -61,6 +67,7 @@ async function checkForUpdate() {
       }
     }
 
+    if(reloadPending){applyButton.hidden=false;applyButton.disabled=false;applyButton.textContent='Reload game';status.textContent='Update installed. Reload to use it.';return;}
     const updateReady = Boolean(app.waiting && workers?.controller);
     applyButton.hidden = !updateReady;
     status.textContent = updateReady ? 'Update available' : 'Up to date';
@@ -77,6 +84,7 @@ checkButton.addEventListener('click', () => {
 });
 
 applyButton.addEventListener('click', async () => {
+  if(reloadPending){window.location.reload();return;}
   if (applying) return;
   const app = await registration;
   const worker = app?.waiting;
@@ -101,5 +109,5 @@ export function showGameUpdates(visible: boolean) {
   menuActions.hidden = !visible;
   checkButton.hidden = !visible;
   if (!visible && dialog.open) dialog.close();
-  if (visible && reloadPending) window.location.reload();
+  if (visible && reloadPending && applying) window.location.reload();
 }

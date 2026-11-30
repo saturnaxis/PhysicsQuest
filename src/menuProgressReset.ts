@@ -1,3 +1,4 @@
+import { store } from './safeStorage';
 import { resetProgress } from './progressReset';
 
 const button = document.querySelector<HTMLButtonElement>('#reset-progress')!;
@@ -10,7 +11,8 @@ const stopMenuKey = (event: KeyboardEvent) => {
   if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') event.stopPropagation();
 };
 button.addEventListener('keydown', stopMenuKey);
-dialog.addEventListener('keydown', stopMenuKey);
+dialog.addEventListener('keydown', event=>event.stopPropagation());
+dialog.addEventListener('keyup', event=>event.stopPropagation());
 button.addEventListener('click', () => {
   if (document.querySelector('dialog[open]')) return;
   status.textContent = '';
@@ -20,7 +22,7 @@ confirm.addEventListener('click', () => {
   if (!dialog.open || button.hidden || confirm.disabled) return;
   confirm.disabled = true;
   try {
-    resetProgress(localStorage);
+    resetProgress(store);
     // Reload the shell to discard in-memory journal entries and refresh all menu state.
     // The installed PWA's service worker already caches this navigation offline.
     window.location.reload();

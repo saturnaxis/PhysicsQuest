@@ -1,10 +1,11 @@
+import { store } from './safeStorage';
 const tip = document.querySelector<HTMLDialogElement>('#first-launch-tip')!;
 const portrait = matchMedia('(orientation: portrait)');
 const tipKey = 'physicsQuestFirstLaunchTipSeen';
 let menuVisible = false;
 let seen = false;
 try {
-  seen = localStorage.getItem(tipKey) === '1';
+  seen = store.getItem(tipKey) === '1';
 } catch {
   // Keep the tip to one appearance per page if storage is blocked.
 }
@@ -15,7 +16,7 @@ function maybeShowTip() {
   tip.showModal();
   seen = true;
   try {
-    localStorage.setItem(tipKey, '1');
+    store.setItem(tipKey, '1');
   } catch {
     // The in-memory flag still covers the current visit.
   }

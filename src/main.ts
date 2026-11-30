@@ -1,3 +1,5 @@
+import { CAMERA_LOOK_AHEAD, cameraOffset, firstConnected, shiftDeadline, sampleProgress, movingLedgeSpeed, safeRespawnY, portraitURL, isPortraitTouch } from './playtestFixes';
+import { store } from './safeStorage';
 import Phaser from 'phaser';
 import './style.css';
 import { touchControls } from './touchControls';
@@ -45,14 +47,15 @@ import {RAYS,RESEARCH_ENEMIES,rayPhase,emitterTiming,secretCollisionEnabled,canS
 import {RESEARCH_WORLDS,VOLUME_STEP,adjustVolume,DISCOVERIES,GAME_HEIGHT,GAME_WIDTH,MAX_HEALTH,MAX_JUMPS,WORLD_WIDTH,type Discovery} from './gameData';
 
 const MUSIC_VOLUME_KEY='physicsQuestMusicVolumeV2';
+const LAST_MUSIC_VOLUME_KEY='physicsQuestLastMusicVolume';
 const DEFAULT_MUSIC_VOLUME=.1;
 const AVATAR_KEY='physicsQuestAvatar';
-const readAvatar=()=>AVATARS.findIndex(a=>a.key===playableAvatar(localStorage.getItem(AVATAR_KEY),localStorage));
-const secretBadgeEarned=(level:string)=>localStorage.getItem('physicsQuestSecret:'+level)==='1';
-const runNumber=(level:string)=>Number(localStorage.getItem('physicsQuestRun:'+level)??0)||0;
+const readAvatar=()=>AVATARS.findIndex(a=>a.key===playableAvatar(store.getItem(AVATAR_KEY),store));
+const secretBadgeEarned=(level:string)=>store.getItem('physicsQuestSecret:'+level)==='1';
+const runNumber=(level:string)=>Number(store.getItem('physicsQuestRun:'+level)??0)||0;
 let feedbackContext:AudioContext|undefined;
-const readMusicVolume=()=>Phaser.Math.Clamp(Number(localStorage.getItem(MUSIC_VOLUME_KEY)??DEFAULT_MUSIC_VOLUME),0,1);
-const saveMusicVolume=(volume:number)=>{const value=Phaser.Math.Clamp(volume,0,1);localStorage.setItem(MUSIC_VOLUME_KEY,String(value));return value};
+const readMusicVolume=()=>Phaser.Math.Clamp(Number(store.getItem(MUSIC_VOLUME_KEY)??DEFAULT_MUSIC_VOLUME),0,1);
+const saveMusicVolume=(volume:number)=>{const value=Phaser.Math.Clamp(volume,0,1);store.setItem(MUSIC_VOLUME_KEY,String(value));return value};
 const tracks:Record<string,string>={menu:'mapping-the-zenith.mp3','EXO-1':'planet-x.mp3','EXO-2':'keplers-horizon.mp3','NS-1':'beneath-the-crust.mp3','NS-2':'under-the-stellar-current.mp3','CM-1':'conjugated-chains.mp3','CM-2':'electron-highway.mp3','PER-1':'laws-in-motion.mp3','PER-2':'eureka-loop.mp3'};
 type EasterEgg={
   key:string;
@@ -89,7 +92,7 @@ class BootScene extends Phaser.Scene{
     const lion = this.textures.get(lionKey).getSourceImage();
     if (lion instanceof HTMLCanvasElement || lion instanceof HTMLImageElement) {
       const portrait = document.querySelector<HTMLImageElement>('#welcome-lion')!;
-      portrait.src = lion instanceof HTMLCanvasElement ? lion.toDataURL() : lion.src;
+      portrait.src = portraitURL(lion);
       portrait.dataset.graphicsMode = lionKey.startsWith('hd-avatar-') ? 'enhanced' : 'classic';
       portrait.hidden = false;
     }
@@ -188,7 +191,7 @@ class MenuScene extends Phaser.Scene{
     const previousLevel=RESEARCH_WORLDS[this.world].levels.findIndex(level=>level.code===data?.level);
     if(previousLevel>=0)this.selectLevel(previousLevel);
     this.avatar=readAvatar();this.avatarCards=[];this.avatarSprites=[];this.avatarLocks=[];this.add.rectangle(970,495,480,178,0x081a35,.96).setStrokeStyle(3,0x5ce1e6);this.add.text(970,424,isTouchLayout()?'CHOOSE YOUR AVATAR':'CHOOSE YOUR AVATAR  •  C / LB / RB',{fontFamily:RETRO_FONT,fontSize:'18px',fontStyle:'900',color:'#ffd166'}).setOrigin(.5);AVATARS.forEach((a,i)=>{const x=800+i*113;const card=this.add.rectangle(x,498,103,108,0x17345c).setStrokeStyle(2,0x5ce1e6).setInteractive({useHandCursor:true});this.avatarCards.push(card);this.avatarSprites.push(this.add.image(x,482,avatarTextureKey(a.key, undefined, currentGraphicsMode(), key => this.textures.exists(key))).setScale(.95));this.avatarLocks.push(this.add.graphics({x:x+25,y:450}).fillStyle(0x1c1731).fillRect(0,0,20,20).fillStyle(0xffd166).fillRect(4,8,12,10).fillRect(6,2,8,2).fillRect(4,4,2,6).fillRect(14,4,2,6).fillStyle(0x1c1731).fillRect(9,11,2,4));this.add.text(x,527,a.name,{fontFamily:RETRO_FONT,fontSize:'12px',fontStyle:'900',color:'#fff',align:'center',wordWrap:{width:96}}).setOrigin(.5);card.on('pointerdown',(pointer:Phaser.Input.Pointer)=>this.tapAvatar(i,pointer))});this.avatarLabel=this.add.text(751,570,'',{fontFamily:RETRO_FONT,fontSize:'13px',color:'#b9d4ef'}).setOrigin(0,.5);
-    this.add.text(1190,570,isTouchLayout()?'Double-tap for profile':'E / X: profile',{fontFamily:RETRO_FONT,fontSize:'12px',color:'#9fbcdb'}).setOrigin(1,.5);
+    this.add.text(1190,570,isTouchLayout()?'Double-tap for profile':'E / pad X: profile',{fontFamily:RETRO_FONT,fontSize:'12px',color:'#9fbcdb'}).setOrigin(1,.5);
     this.selectAvatar(this.avatar,true);this.input.keyboard?.on('keydown-C',()=>this.selectAvatar(this.avatar+1));this.input.keyboard?.on('keydown-E',(event:KeyboardEvent)=>{if(!event.repeat)this.openResearcherProfile()});
     const profileKey=(event:KeyboardEvent)=>{if(this.profileDialog.open&&!event.repeat&&['e','escape'].includes(event.key.toLowerCase())){event.preventDefault();event.stopImmediatePropagation();this.profileDialog.close()}};
     const restoreKeyboard=()=>{if(this.input.keyboard)this.input.keyboard.enabled=true};
@@ -198,7 +201,7 @@ class MenuScene extends Phaser.Scene{
       ? ['Move: ◀ / ▶     Jump: tap to hop, hold for height', 'Tap Jump again in midair to double jump     Scan / Pause']
       : ['Move: A / D, ← / →, or stick     Jump: Space, ↑, or gamepad A',
         'Tap for a hop, hold for height     Press again in midair to double jump',
-        'Scan: E / X     Pause: P     Menu: arrows + Enter     Scores: H / L'];
+        'Scan: E / pad X     Pause: P     Menu: arrows + Enter     Scores: H / L'];
     this.add.text(62,603,movementHints,{
       fontFamily:'Arial, sans-serif',fontSize:isTouchLayout()?'18px':'16px',
       color:'#c8dcf2',lineSpacing:5,wordWrap:{width:480},
@@ -209,8 +212,8 @@ class MenuScene extends Phaser.Scene{
     this.add.text(576,613,'Level completed',badgeLegendStyle).setOrigin(0,.5);
     this.add.image(558,638,'menu-secret');
     this.add.text(576,638,'Secret room solved',badgeLegendStyle).setOrigin(0,.5);
-    this.add.text(795,672,'MUSIC',{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:'#b9efff'}).setOrigin(0,.5);const down=this.add.text(900,672,'−',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:12,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});this.volumeLabel=this.add.text(955,672,'',{fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'900',color:'#fff'}).setOrigin(.5);const up=this.add.text(1010,672,'+',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:11,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});const mute=this.add.text(1090,672,'MUTE',{fontFamily:'Arial, sans-serif',fontSize:'14px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(.5).setInteractive({useHandCursor:true});if(!isTouchLayout())this.add.text(1260,672,'[ / ] / M',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#9fbcdb'}).setOrigin(1,.5);down.on('pointerdown',()=>this.changeVolume(-VOLUME_STEP));up.on('pointerdown',()=>this.changeVolume(VOLUME_STEP));mute.on('pointerdown',()=>this.setVolume(this.musicVolume>0?0:DEFAULT_MUSIC_VOLUME));this.input.keyboard?.on('keydown-OPEN_BRACKET',()=>this.changeVolume(-VOLUME_STEP));this.input.keyboard?.on('keydown-CLOSED_BRACKET',()=>this.changeVolume(VOLUME_STEP));this.input.keyboard?.on('keydown-M',()=>this.setVolume(this.musicVolume>0?0:DEFAULT_MUSIC_VOLUME));this.updateVolumeLabel();
-    this.input.keyboard?.on('keydown-UP',()=>this.selectWorld(this.world-1));this.input.keyboard?.on('keydown-DOWN',()=>this.selectWorld(this.world+1));this.input.keyboard?.on('keydown-LEFT',()=>this.selectLevel(this.selection-1));this.input.keyboard?.on('keydown-RIGHT',()=>this.selectLevel(this.selection+1));this.input.keyboard?.on('keydown-ENTER',()=>this.launch());this.input.keyboard?.on('keydown-SPACE',()=>this.launch());['ONE','TWO','THREE','FOUR'].forEach((key,i)=>this.input.keyboard?.on('keydown-'+key,()=>{if(i<this.levelScenes.length)this.launch(i)}));
+    this.add.text(795,672,'MUSIC',{fontFamily:'Arial, sans-serif',fontSize:'15px',fontStyle:'900',color:'#b9efff'}).setOrigin(0,.5);const down=this.add.text(900,672,'−',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:12,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});this.volumeLabel=this.add.text(955,672,'',{fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'900',color:'#fff'}).setOrigin(.5);const up=this.add.text(1010,672,'+',{fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'900',color:'#07152f',backgroundColor:'#5ce1e6',padding:{x:11,y:3}}).setOrigin(.5).setInteractive({useHandCursor:true});const mute=this.add.text(1090,672,'MUTE',{fontFamily:'Arial, sans-serif',fontSize:'14px',fontStyle:'900',color:'#07152f',backgroundColor:'#ffd166',padding:{x:12,y:7}}).setOrigin(.5).setInteractive({useHandCursor:true});if(!isTouchLayout())this.add.text(1260,672,'[ / ] / M',{fontFamily:'Arial, sans-serif',fontSize:'13px',color:'#9fbcdb'}).setOrigin(1,.5);down.on('pointerdown',()=>this.changeVolume(-VOLUME_STEP));up.on('pointerdown',()=>this.changeVolume(VOLUME_STEP));mute.on('pointerdown',()=>this.toggleMute());this.input.keyboard?.on('keydown-OPEN_BRACKET',()=>this.changeVolume(-VOLUME_STEP));this.input.keyboard?.on('keydown-CLOSED_BRACKET',()=>this.changeVolume(VOLUME_STEP));this.input.keyboard?.on('keydown-M',()=>this.toggleMute());this.updateVolumeLabel();
+    this.input.keyboard?.on('keydown-UP',()=>{if(!openMenuDialog()&&!journal.open)this.selectWorld(this.world-1)});this.input.keyboard?.on('keydown-DOWN',()=>{if(!openMenuDialog()&&!journal.open)this.selectWorld(this.world+1)});this.input.keyboard?.on('keydown-LEFT',()=>{if(!openMenuDialog()&&!journal.open)this.selectLevel(this.selection-1)});this.input.keyboard?.on('keydown-RIGHT',()=>{if(!openMenuDialog()&&!journal.open)this.selectLevel(this.selection+1)});this.input.keyboard?.on('keydown-ENTER',()=>this.launch());this.input.keyboard?.on('keydown-SPACE',()=>this.launch());['ONE','TWO','THREE','FOUR'].forEach((key,i)=>this.input.keyboard?.on('keydown-'+key,()=>{if(i<this.levelScenes.length)this.launch(i)}));
   }
   createScoreBoard(){
     this.add.rectangle(970,260,480,260,0x081a35,.96).setStrokeStyle(4,0xffd166);
@@ -243,7 +246,7 @@ class MenuScene extends Phaser.Scene{
       fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'bold',color:'#eaf6ff',
     }).setOrigin(.5);
     this.scoreBoard.add(heading);
-    const entries=levelScores(localStorage,level,this.showLegacyScores);
+    const entries=levelScores(store,level,this.showLegacyScores);
     if(!entries.length){
       this.scoreBoard.add(this.add.text(970,274,'No scores for this level yet.',{
         fontFamily:'Arial, sans-serif',fontSize:'18px',color:'#9fbcdb',
@@ -281,15 +284,15 @@ class MenuScene extends Phaser.Scene{
     const next=Phaser.Math.Wrap(index,0,AVATARS.length);
     if(next!==this.avatar)this.avatarDoubleTap.reset();
     this.avatar=next;
-    const key=AVATARS[this.avatar].key, available=avatarUnlocked(key,localStorage);
-    if(available)localStorage.setItem(AVATAR_KEY,key);
-    this.avatarCards.forEach((c,i)=>{const unlocked=avatarUnlocked(AVATARS[i].key,localStorage);c.setStrokeStyle(i===this.avatar?4:2,i===this.avatar?0xffd166:0x5ce1e6);this.avatarSprites[i].setAlpha(unlocked?1:.5);this.avatarLocks[i].setVisible(!unlocked)});
+    const key=AVATARS[this.avatar].key, available=avatarUnlocked(key,store);
+    if(available)store.setItem(AVATAR_KEY,key);
+    this.avatarCards.forEach((c,i)=>{const unlocked=avatarUnlocked(AVATARS[i].key,store);c.setStrokeStyle(i===this.avatar?4:2,i===this.avatar?0xffd166:0x5ce1e6);this.avatarSprites[i].setAlpha(unlocked?1:.5);this.avatarLocks[i].setVisible(!unlocked)});
     this.avatarLabel?.setText(available?`${AVATARS[this.avatar].name} selected`:`Locked · complete ${AVATAR_ABILITIES[key].unlock.join(' + ')}`);
   }
   openResearcherProfile(){
     this.avatarDoubleTap.reset();
     if(openMenuDialog()||journal.open)return;
-    const avatar=AVATARS[this.avatar], a=AVATAR_ABILITIES[avatar.key], unlocked=avatarUnlocked(avatar.key,localStorage);
+    const avatar=AVATARS[this.avatar], a=AVATAR_ABILITIES[avatar.key], unlocked=avatarUnlocked(avatar.key,store);
     document.querySelector('#researcher-name')!.textContent=avatar.name;
     document.querySelector('#researcher-role')!.textContent=a.role;
     document.querySelector('#researcher-status')!.textContent=unlocked?'Unlocked · ready to play':`Locked · complete ${a.unlock.join(' and ')}`;
@@ -302,7 +305,7 @@ class MenuScene extends Phaser.Scene{
     const pose=this.menuMotion.matches?undefined:`run${Math.floor(time/120)%4}`;
     const frame=avatarTextureKey(key, pose, currentGraphicsMode(), texture => this.textures.exists(texture));
     let url=this.portraitFrames.get(frame);
-    if(!url){const source=this.textures.get(frame).getSourceImage();if(source instanceof HTMLCanvasElement||source instanceof HTMLImageElement){url=source instanceof HTMLCanvasElement?source.toDataURL():source.src;this.portraitFrames.set(frame,url)}}
+    if(!url){const source=this.textures.get(frame).getSourceImage();if(source instanceof HTMLCanvasElement||source instanceof HTMLImageElement){url=portraitURL(source);this.portraitFrames.set(frame,url)}}
     this.profileImage.dataset.graphicsMode=frame.startsWith('hd-avatar-')?'enhanced':'classic';
     if(url&&this.profileImage.getAttribute('src')!==url)this.profileImage.src=url;
   }
@@ -315,14 +318,15 @@ class MenuScene extends Phaser.Scene{
     this.scoreLevel=level;
     this.drawScoreBoard();
   }
-  launch(index=this.selection){if(openMenuDialog()||journal.open)return;if(!avatarUnlocked(AVATARS[this.avatar].key,localStorage)){this.avatarLabel.setText('Locked · choose an available avatar');return}const key=this.levelScenes[index];if(key)this.scene.start(key)}
-  setVolume(volume:number){this.musicVolume=saveMusicVolume(volume);setMusicVolume(this.musicVolume);resumeMusic();this.updateVolumeLabel()}
+  launch(index=this.selection){if(openMenuDialog()||journal.open)return;if(!avatarUnlocked(AVATARS[this.avatar].key,store)){this.avatarLabel.setText('Locked · choose an available avatar');return}const key=this.levelScenes[index];if(key)this.scene.start(key)}
+  toggleMute(){this.setVolume(this.musicVolume>0?0:Number(store.getItem(LAST_MUSIC_VOLUME_KEY))||DEFAULT_MUSIC_VOLUME)}
+  setVolume(volume:number){if(openMenuDialog()||journal.open)return;if(this.musicVolume>0&&volume===0)store.setItem(LAST_MUSIC_VOLUME_KEY,String(this.musicVolume));this.musicVolume=saveMusicVolume(volume);if(this.musicVolume>0)store.setItem(LAST_MUSIC_VOLUME_KEY,String(this.musicVolume));setMusicVolume(this.musicVolume);resumeMusic();this.updateVolumeLabel()}
   changeVolume(delta:number){this.setVolume(adjustVolume(this.musicVolume,delta))}
   updateVolumeLabel(){this.volumeLabel?.setText(`${Math.round(this.musicVolume*100)}%`)}
   update(time:number,delta:number){
     if(!this.menuMotion.matches){for(const {star,speed} of this.menuStars){star.x-=speed*Math.min(delta,50)/1000;if(star.x< -4)star.x+=GAME_WIDTH+8;}}
     this.avatarSprites.forEach((sprite,i)=>{const key=AVATARS[i].key;const pose=i===this.avatar&&!this.menuMotion.matches?`run${Math.floor(time/120)%4}`:undefined;const frame=avatarTextureKey(key, pose, currentGraphicsMode(), k => this.textures.exists(k));if(sprite.texture.key!==frame){sprite.setTexture(frame);if(frame.startsWith('hd-avatar-'))this.textures.get(frame).setFilter(Phaser.Textures.FilterMode.LINEAR);}});
-    const pad=this.input.gamepad?.getPad(0), x=Boolean(pad?.X), lb=Boolean(pad?.L1), rb=Boolean(pad?.R1), a=Boolean(pad?.A);
+    const pad=firstConnected(this.input.gamepad?.gamepads), x=Boolean(pad?.X), lb=Boolean(pad?.L1), rb=Boolean(pad?.R1), a=Boolean(pad?.A);
     const scanPressed=x&&!this.prevAvatarX, previous=lb&&!this.prevAvatarLB, next=rb&&!this.prevAvatarRB, launchPressed=a&&!this.prevMenuA;
     this.prevAvatarX=x;this.prevAvatarLB=lb;this.prevAvatarRB=rb;this.prevMenuA=a;
     if(journal.open){if(pad?.B)journal.close();return}
@@ -353,6 +357,14 @@ class LevelScene extends Phaser.Scene{
   stationMarkers: Phaser.GameObjects.Text[] = [];
   stationVisual?: HTMLElement;
   discoveryTimer?: number;
+  private messageTimer?: Phaser.Time.TimerEvent;
+  private pausedAt?: number;
+  private orientationPaused=false;
+  private manualPaused=false;
+  private orientationFrozen=false;
+  private inputKind:'keyboard'|'gamepad'|'touch'='keyboard';
+  private resultDirection=0;
+  evidenceArmed=false;
   private aboveScreenMarker!: Phaser.GameObjects.Graphics;
   researchHazards:Array<{sprite:Phaser.Physics.Arcade.Image;kind:RayKind;motion:EnemyMotion;name:string;x:number;y:number;phaseOffset:number;gfx:Phaser.GameObjects.Graphics;label:Phaser.GameObjects.Text;pedestal:Phaser.GameObjects.Rectangle|Phaser.GameObjects.Image}>=[];slowUntil=0;
   private volleys:Array<{enemy:Phaser.Physics.Arcade.Image; graphics:Phaser.GameObjects.Graphics; seed:number; offset:number; cycle:number; angles:number[]; distance:number; origin?:ShotOrigin; kind?:RayKind; index:number}>=[];
@@ -391,7 +403,7 @@ class LevelScene extends Phaser.Scene{
 
   create(){
     shell.classList.add('playing');
-    this.drawnHealth=-1;
+    this.drawnHealth=-1;this.pausedAt=undefined;this.messageTimer=undefined;this.orientationPaused=false;this.orientationFrozen=false;this.manualPaused=false;this.inputKind=isTouchLayout()?'touch':'keyboard';this.resultDirection=0;this.evidenceArmed=false;
     this.sampleTypes.clear();
     this.stationVisited=false;
     this.secretHatch=undefined;
@@ -426,7 +438,7 @@ class LevelScene extends Phaser.Scene{
     this.physics.add.collider(this.player,this.platforms);this.moving.forEach(p=>this.addMovingPlatformCollider(p));this.physics.add.overlap(this.player,this.tokens,(_,o)=>this.collect(o as Phaser.Physics.Arcade.Image));this.physics.add.overlap(this.player,this.powerups,(_,o)=>this.collectPowerup(o as Phaser.Physics.Arcade.Image));this.physics.add.overlap(this.player,this.antagonists,(_,o)=>this.hitAntagonist(o as Phaser.Physics.Arcade.Image));
     this.cameraDirection=1;
     this.cameraTurnSince=undefined;
-    this.cameras.main.startFollow(this.player,true,.09,.09,-205,30);this.cursors=this.input.keyboard!.createCursorKeys();this.keys=this.input.keyboard!.addKeys('A,D,W,E,P,Q,R,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
+    this.cameras.main.startFollow(this.player,true,.09,.09,-CAMERA_LOOK_AHEAD,30);this.cursors=this.input.keyboard!.createCursorKeys();this.keys=this.input.keyboard!.addKeys('A,D,W,E,P,Q,R,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
     for(const key of ['UP','SPACE','W']){
       this.input.keyboard?.on('keydown-'+key,(event:KeyboardEvent)=>{
         if(!event.repeat&&!this.paused&&!this.complete)this.keyboardJumpPressed=true;
@@ -458,8 +470,24 @@ class LevelScene extends Phaser.Scene{
       touchControls.detach();
       shell.classList.remove('playing');
     });
+    const orientation=()=>{
+      const upright=isPortraitTouch();
+      if(upright&&!this.orientationFrozen){
+        this.orientationFrozen=true;
+        if(!this.paused&&!this.complete){this.orientationPaused=true;this.setGameplayPaused(true);}
+        this.time.paused=true;this.tweens.pauseAll();
+      }else if(!upright&&this.orientationFrozen){
+        this.orientationFrozen=false;this.time.paused=this.manualPaused;if(!this.manualPaused)this.tweens.resumeAll();
+        if(this.orientationPaused){this.orientationPaused=false;this.setGameplayPaused(false);}
+      }
+    };
+    const portrait=matchMedia('(orientation: portrait)');
+    portrait.addEventListener('change',orientation);
+    window.addEventListener('resize',orientation);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{portrait.removeEventListener('change',orientation);window.removeEventListener('resize',orientation);this.time.paused=false;});
+    this.time.paused=false;
     this.levelStart=this.game.loop.time;
-    this.hazardClock.reset(this.levelStart);this.showMessage(`${this.missionLabel} — collect ${this.route.sampleGoal} data samples!`,2200);this.showDiscovery(this.introDiscovery);
+    this.hazardClock.reset(this.levelStart);orientation();this.showMessage(`${this.missionLabel} — collect ${this.route.sampleGoal} data samples!`,2200);this.showDiscovery(this.introDiscovery);
   }
   addMovingPlatformCollider(platform: Phaser.Physics.Arcade.Image) {
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -644,23 +672,27 @@ class LevelScene extends Phaser.Scene{
   }
 
   private createPastaPlateEgg(){
-    const c=this.add.container(8160,506).setDepth(-2);
+    const c=this.add.container(8125,272).setDepth(-4).setAlpha(.42);
     const g=this.add.graphics();
-    g.lineStyle(3,0x1c1731,1);
-    g.fillStyle(0xd4d9e4,.82).fillCircle(0,0,28).strokeCircle(0,0,28);
-    g.fillStyle(0xb9c0cf,.55).fillCircle(-10,-9,5).fillCircle(11,-6,4).fillCircle(-6,13,4).fillCircle(12,11,3);
-    g.fillStyle(0xeef3fb).fillCircle(0,0,14).strokeCircle(0,0,14);
-    g.lineStyle(2,0xf7c769,1);
-    for(const pts of [[-7,-2,-1,2,5,-1],[ -8,3,-2,0,7,3 ],[ -5,-6,0,-3,6,-6 ],[ -3,6,3,9,8,6 ]])g.strokePoints([{x:pts[0],y:pts[1]},{x:pts[2],y:pts[3]},{x:pts[4],y:pts[5]}],false,false);
-    g.fillStyle(0xcc534b).fillCircle(-4,-1,2).fillCircle(3,1,2).fillCircle(5,-5,2).fillCircle(-2,6,2);
-    g.fillStyle(0x63a85c).fillCircle(1,-4,1.5).fillCircle(-6,4,1.5);
+    g.lineStyle(4,0x1c1731,.5);
+    g.fillStyle(0xe7ebf4,.68).fillEllipse(0,0,94,70).strokeEllipse(0,0,94,70);
+    g.fillStyle(0xf5f8fc,.55).fillEllipse(0,0,64,44).strokeEllipse(0,0,64,44);
+    g.lineStyle(3,0xf5c56b,.72);
+    const pasta=[[-18,-6,-8,-2,4,-6,14,-1,22,-5],[-22,7,-10,11,2,7,15,11,25,7],[-12,-16,-2,-12,10,-16,21,-12],[-14,18,-3,22,10,18,20,23],[-26,-2,-16,2,-4,-2,8,2,20,-1]];
+    for(const pts of pasta){
+      const line=[] as {x:number;y:number}[];
+      for(let i=0;i<pts.length;i+=2)line.push({x:pts[i],y:pts[i+1]});
+      g.strokePoints(line,false,false);
+    }
+    g.fillStyle(0xc95a52,.76).fillCircle(-10,-1,3).fillCircle(5,3,3).fillCircle(16,-8,3).fillCircle(-1,12,3).fillCircle(12,13,3);
+    g.fillStyle(0x67a864,.72).fillCircle(7,-12,2).fillCircle(-16,10,2).fillCircle(20,2,2);
     c.add(g);
-    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,angle:{from:-2,to:2},duration:3600,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.registerEasterEgg({key:'pastaPlate',x:8160,radius:300,discovered:false});
+    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,angle:{from:-1.2,to:1.2},duration:4200,yoyo:true,repeat:-1,ease:'Sine.InOut'});
+    this.registerEasterEgg({key:'pastaPlate',x:8125,radius:380,discovered:false});
   }
 
   private createLighthouseEgg(){
-    const tower=this.add.container(1886,548).setDepth(3);
+    const tower=this.add.container(1746,550).setDepth(3);
     const g=this.add.graphics();
     g.lineStyle(3,0x1c1731,1);
     g.fillStyle(0x2b3658).fillRect(-22,12,44,10).strokeRect(-22,12,44,10);
@@ -670,10 +702,10 @@ class LevelScene extends Phaser.Scene{
     g.fillStyle(0x5b4d78).fillTriangle(-10,-46,10,-46,0,-58);
     g.fillStyle(0x24355a).fillRect(-13,10,26,6);
     tower.add(g);
-    const beam=this.add.triangle(1896,500,0,0,72,-14,72,14,0xfff4b0,.2).setOrigin(0,.5).setDepth(2);
+    const beam=this.add.triangle(1756,502,0,0,72,-14,72,14,0xfff4b0,.2).setOrigin(0,.5).setDepth(2);
     if(!this.reducedArtMotion.matches)this.tweens.add({targets:beam,angle:{from:-10,to:10},duration:1900,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     this.registerEasterEgg({
-      key:'tinyLighthouse',x:1886,radius:330,discovered:false,
+      key:'tinyLighthouse',x:1746,radius:330,discovered:false,
       update:(_scene,active,near)=>beam.setAlpha(active&&near ? .30 : .16),
     });
   }
@@ -695,7 +727,7 @@ class LevelScene extends Phaser.Scene{
   }
 
   private createThinFilmEgg(){
-    const c=this.add.container(7850,528).setDepth(3);
+    const c=this.add.container(7600,550).setDepth(3);
     const g=this.add.graphics();
     g.lineStyle(3,0x1c1731,1);
     g.fillStyle(0x30415b).fillRect(-54,14,108,12).strokeRect(-54,14,108,12);
@@ -709,26 +741,26 @@ class LevelScene extends Phaser.Scene{
     g.fillStyle(0xffd166).fillRect(-23,-33,7,4).fillRect(16,-33,7,4);
     c.add(g);
     if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,alpha:{from:.92,to:1},duration:900,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.registerEasterEgg({key:'thinFilm',x:7850,radius:340,discovered:false});
+    this.registerEasterEgg({key:'thinFilm',x:7600,radius:340,discovered:false});
   }
 
   private createSphericalCowEgg(){
-    const c=this.add.container(3220,514).setDepth(3);
+    const c=this.add.container(3220,160).setDepth(-4).setAlpha(.38);
     const g=this.add.graphics();
-    g.lineStyle(3,0x1c1731,1);
-    g.fillStyle(0xf7f7f7).fillCircle(0,0,24).strokeCircle(0,0,24);
-    g.fillStyle(0x111111).fillEllipse(-8,-8,12,10).fillEllipse(9,-6,12,9).fillEllipse(2,8,18,12);
-    g.fillStyle(0xefdcc8).fillEllipse(-19,-7,18,16).strokeEllipse(-19,-7,18,16);
-    g.fillStyle(0x1c1731).fillCircle(-22,-9,2).fillCircle(-16,-9,2);
+    g.lineStyle(3,0x1c1731,.55);
+    g.fillStyle(0xf7f7f7,.7).fillCircle(0,0,24).strokeCircle(0,0,24);
+    g.fillStyle(0x111111,.72).fillEllipse(-8,-8,12,10).fillEllipse(9,-6,12,9).fillEllipse(2,8,18,12);
+    g.fillStyle(0xefdcc8,.72).fillEllipse(-19,-7,18,16).strokeEllipse(-19,-7,18,16);
+    g.fillStyle(0x1c1731,.75).fillCircle(-22,-9,2).fillCircle(-16,-9,2);
     g.lineBetween(-10,-18,-5,-28).lineBetween(-26,-18,-31,-28);
-    g.fillStyle(0xd89d52).fillCircle(-21,-23,6).fillCircle(-13,-21,5).fillCircle(-28,-20,5);
-    g.fillStyle(0x1c1731).fillRect(-13,19,4,10).fillRect(-2,20,4,10).fillRect(8,18,4,10).fillRect(17,17,4,10);
+    g.fillStyle(0xd89d52,.72).fillCircle(-21,-23,6).fillCircle(-13,-21,5).fillCircle(-28,-20,5);
+    g.fillStyle(0x1c1731,.8).fillRect(-13,19,4,10).fillRect(-2,20,4,10).fillRect(8,18,4,10).fillRect(17,17,4,10);
     g.lineBetween(21,6,31,15);
-    g.fillStyle(0x2a1b11).fillRoundedRect(-4,-3,18,14,6);
-    const t=this.add.text(5,1,'SPS',{fontFamily:RETRO_FONT,fontSize:'10px',fontStyle:'900',color:'#ffffff'}).setOrigin(.5).setDepth(4);
+    g.fillStyle(0x2a1b11,.76).fillRoundedRect(-4,-3,18,14,6);
+    const t=this.add.text(5,1,'SPS',{fontFamily:RETRO_FONT,fontSize:'10px',fontStyle:'900',color:'#ffffff'}).setOrigin(.5).setDepth(-3).setAlpha(.72);
     c.add(g);c.add(t);
-    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,x:c.x+14,duration:1400,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.registerEasterEgg({key:'sphericalCow',x:3220,radius:320,discovered:false});
+    if(!this.reducedArtMotion.matches)this.tweens.add({targets:c,x:c.x+18,y:c.y+4,duration:4200,yoyo:true,repeat:-1,ease:'Sine.InOut'});
+    this.registerEasterEgg({key:'sphericalCow',x:3220,radius:380,discovered:false});
   }
 
   private createGravityBoardEgg(){
@@ -841,7 +873,7 @@ class LevelScene extends Phaser.Scene{
     }
     this.updateEasterEggs(active,time);
     let identified='';for(const obj of this.antagonists.getChildren()){const a=obj as Phaser.Physics.Arcade.Image;if(!a.active)continue;if(active&&Math.abs(a.x-this.player.x)<370*this.abilities.scanRange){a.setTint(0xffd166);identified=a.getData('ray')?RAYS[a.getData('ray') as RayKind].label+' RADIATION':String(a.getData('type')).replaceAll('-',' ').toUpperCase();const kind=a.getData('ray') as RayKind|undefined;if(kind&&!this.zoneVisited.has('ray:'+kind)){this.zoneVisited.add('ray:'+kind);this.showMessage(RAYS[kind].description+' (game signal)',2200)}}else a.clearTint()}
-    this.scannerHud.setText(`${isTouchLayout()?'SCAN':'E / X SCAN'}: ${active?'ACTIVE':time<this.scanReady?`${Math.ceil((this.scanReady-time)/1000)}s`:'READY'}   •   SECRET DATA ${this.bonus}/${this.secrets.length}${this.levelCode==='EXO-2'?`   •   TRANSITS ${(this as unknown as TransitScene).evidence}/3`:''}${identified?`   •   ${identified}`:''}`);
+    this.scannerHud.setText(`${this.inputKind==='touch'?'SCAN':this.inputKind==='gamepad'?'X SCAN':'E SCAN'}: ${active?'ACTIVE':time<this.scanReady?`${Math.ceil((this.scanReady-time)/1000)}s`:'READY'}   •   HIDDEN DATA ${this.bonus}/${this.secrets.length}${this.levelCode==='EXO-2'?`   •   TRANSITS ${(this as unknown as TransitScene).evidence}/3`:''}${identified?`   •   ${identified}`:''}`);
   }
   backgroundSign(x:number,y:number,label:string,color='#ffe08f',size=18){
     return this.add.text(x,y,label,{
@@ -948,18 +980,18 @@ class LevelScene extends Phaser.Scene{
     this.hazards.push(beam);
     if(!this.reducedArtMotion.matches)this.tweens.add({targets:star,angle:360,duration:2800+index*500,repeat:-1});
   }
-  collect(t:Phaser.Physics.Arcade.Image){if(!t.active||this.paused||this.complete)return;pixelBurst(this,t.x,t.y,'sparkle');t.disableBody(true,true);if(t.getData('bonus')){const secret=this.secrets.find(s=>s.sample===t);secret?.marker.setText('DATA FOUND ✓');secret?.steps?.forEach(step=>step.setVisible(false));this.bonus++;this.score+=750;scorePopup(this,t.x,t.y,750);this.soundFeedback(880);this.showMessage('SECRET RESEARCH SAMPLE   +750',1500);return}
+  collect(t:Phaser.Physics.Arcade.Image){if(!t.active||this.paused||this.complete)return;pixelBurst(this,t.x,t.y,'sparkle');t.disableBody(true,true);if(t.getData('bonus')){const secret=this.secrets.find(s=>s.sample===t);secret?.marker.setText('DATA FOUND ✓');secret?.steps?.forEach(step=>step.setVisible(false));this.bonus++;this.score+=750;scorePopup(this,t.x,t.y,750);this.soundFeedback(880);this.showMessage('HIDDEN DATA SAMPLE   +750',1500);return}
     this.collected++;
     const sampleType=t.getData('sampleType') as string|undefined;
     if(sampleType)this.sampleTypes.set(sampleType,(this.sampleTypes.get(sampleType)??0)+1);
-    const reward=this.levelCode==='PER-1'&&this.time.now<this.evidenceUntil?500:250;if(reward===500)this.evidenceUntil=0;this.score+=reward;scorePopup(this,t.x,t.y,reward);this.soundFeedback(620);this.showMessage(`DATA COLLECTED  ${this.collected} / ${this.route.sampleGoal}   +${reward}`,900);if(this.collected===1&&this.levelCode==='EXO-1')this.showDiscovery('exoplanet')}
-  collectPowerup(p:Phaser.Physics.Arcade.Image){const type=p.getData('type') as PowerKind;const info=powerDetails(this.levelCode,type);pixelBurst(this,p.x,p.y,'sparkle',0x7ce9ff);p.disableBody(true,true);this.score+=150;scorePopup(this,p.x,p.y,150);this.soundFeedback(760);if(type==='gravity'||type==='energy'||type==='spring'){this.activeJump=type;this.boostUntil=this.time.now+avatarPowerMs(this.abilities,info.duration);if(type==='gravity')this.showDiscovery('gravity')}if(type==='shield'||type==='exciton'){this.activeShield=type;this.shieldUntil=this.time.now+avatarPowerMs(this.abilities,info.duration)}if(type==='speed'||type==='mobility'||type==='motion'){this.activeSpeed=type;this.speedUntil=this.time.now+avatarPowerMs(this.abilities,info.duration)}if(type==='evidence')this.evidenceUntil=this.time.now+avatarPowerMs(this.abilities,info.duration);this.showMessage(`${info.name.toUpperCase()} — ${info.effect.replace(/\d+s/g,`${avatarPowerMs(this.abilities,info.duration)/1000}s`).toUpperCase()}  +150`,1800)}
+    const reward=this.levelCode==='PER-1'&&this.time.now<this.evidenceUntil?500:250;if(reward===500)this.evidenceUntil=0;this.score+=reward;scorePopup(this,t.x,t.y,reward);this.soundFeedback(620);if(this.collected===this.route.sampleGoal)this.showMessage('SAMPLE GOAL REACHED!',1100);if(this.collected===1&&this.levelCode==='EXO-1')this.showDiscovery('exoplanet')}
+  collectPowerup(p:Phaser.Physics.Arcade.Image){const type=p.getData('type') as PowerKind;const info=powerDetails(this.levelCode,type);pixelBurst(this,p.x,p.y,'sparkle',0x7ce9ff);p.disableBody(true,true);this.score+=150;scorePopup(this,p.x,p.y,150);this.soundFeedback(760);if(type==='gravity'||type==='energy'||type==='spring'){this.activeJump=type;this.boostUntil=this.time.now+avatarPowerMs(this.abilities,info.duration);if(type==='gravity')this.showDiscovery('gravity')}if(type==='shield'||type==='exciton'){this.activeShield=type;this.shieldUntil=this.time.now+avatarPowerMs(this.abilities,info.duration)}if(type==='speed'||type==='mobility'||type==='motion'){this.activeSpeed=type;this.speedUntil=this.time.now+avatarPowerMs(this.abilities,info.duration)}if(type==='evidence'){if(this.levelCode==='PER-2')this.evidenceArmed=true;else this.evidenceUntil=this.time.now+avatarPowerMs(this.abilities,info.duration);}this.showMessage(`${info.name.toUpperCase()} — ${(type==='evidence'&&this.levelCode==='PER-2'?'DOUBLE NEXT CORRECT LAB EXPLANATION':info.effect.replace(/\d+s/g,`${avatarPowerMs(this.abilities,info.duration)/1000}s`).toUpperCase())}  +150`,1800)}
   playHazardWarning(cue:Phaser.GameObjects.Graphics,audible:boolean,frequency:number){
     if(audible&&!cue.getData('warningAudible'))this.soundFeedback(frequency);
     if(audible!==cue.getData('warningAudible'))cue.setData('warningAudible',audible);
   }
   soundFeedback(freq:number){try{feedbackContext=feedbackContext??new AudioContext();const ac=feedbackContext;if(ac.state==='suspended')void ac.resume();const o=ac.createOscillator();const gain=ac.createGain();o.frequency.value=freq;o.connect(gain);gain.connect(ac.destination);gain.gain.setValueAtTime(.06,ac.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.start();o.stop(ac.currentTime+.12)}catch{}}
-  showMessage(text:string,ms=1200){this.message.setText(text).setAlpha(1);this.time.delayedCall(ms,()=>this.message.setAlpha(0))}
+  showMessage(text:string,ms=1200){this.messageTimer?.remove(false);this.messageTimer=undefined;this.message.setText(text).setAlpha(1);if(Number.isFinite(ms))this.messageTimer=this.time.delayedCall(ms,()=>{this.message.setAlpha(0);this.messageTimer=undefined;})}
   showDiscovery(key: string) {
     if (this.complete || this.discoverySeen.has(key)) return;
     const discovery = DISCOVERIES[key] ?? RESEARCH_LESSONS[key];
@@ -994,24 +1026,36 @@ class LevelScene extends Phaser.Scene{
     hideDiscovery();
   }
   setGameplayPaused(paused:boolean){
+    if(!paused&&isPortraitTouch()){this.orientationPaused=true;return;}
+    if(this.paused===paused)return;
     this.paused=paused;
+    const now=this.game.loop.time;
     if(paused){
+      this.pausedAt=now;
       this.hazardClock.pause(this.game.loop.time);
       this.physics.pause();
+      this.clearDiscovery();
     }else{
+      const start=this.pausedAt??now;
+      for(const key of ['scanUntil','scanReady','boostUntil','shieldUntil','speedUntil','evidenceUntil','hurtPoseUntil','portalGraceUntil'] as const)this[key]=shiftDeadline(this[key],start,now);
+      if(this.lastHurt>0)this.lastHurt+=Math.max(0,now-start);
+      this.pausedAt=undefined;
       this.hazardClock.resume(this.game.loop.time);
       this.physics.resume();
+      this.jumpControl.clearBuffer();
     }
   }
 
   togglePause(){
-    if(this.complete||this.secretRoom||this.secretPortalDrop||this.stationOpen||(this as unknown as LearningScene).experimentOpen)return;
+    if(isPortraitTouch()||this.complete||this.secretRoom||this.secretPortalDrop||this.stationOpen||(this as unknown as LearningScene).experimentOpen)return;
     this.setGameplayPaused(!this.paused);
+    this.manualPaused=this.paused;this.time.paused=this.paused;
+    if(this.paused)this.tweens.pauseAll();else this.tweens.resumeAll();
     this.jumpControl.clearBuffer();
     this.keyboardJumpPressed=false;
     touchControls.show(true,this.paused);
-    if(this.paused)this.showMessage('PAUSED — SELECT RESUME OR PRESS P',999999);
-    else this.message.setAlpha(0);
+    if(this.paused)this.showMessage('PAUSED — SELECT RESUME OR PRESS P',Infinity);
+    else {this.messageTimer?.remove(false);this.messageTimer=undefined;this.message.setAlpha(0);}
   }
   returnToMenu(){this.scene.start('menu',{level:this.levelCode})}
   hurt(sourceX=this.player.x){
@@ -1045,7 +1089,9 @@ class LevelScene extends Phaser.Scene{
       return;
     }
     this.jumpControl.reset();
-    this.player.setPosition(this.checkpoint.x,this.checkpoint.y).setVelocity(0);
+    const obstacles=[...this.platforms.getChildren(),...this.moving,...this.secrets.flatMap(secret=>secret.route??[secret.ledge])].map(p=>(p as Phaser.Physics.Arcade.Image).body).filter((b): b is Phaser.Physics.Arcade.Body|Phaser.Physics.Arcade.StaticBody=>Boolean(b?.enable));
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    body.reset(this.checkpoint.x,safeRespawnY(this.checkpoint.x,this.checkpoint.y,obstacles));
     this.resetCameraAtCheckpoint();
     if(!this.reducedArtMotion.matches)this.cameras.main.flash(180,92,225,230);
     this.showMessage('RETURNED TO LAST CHECKPOINT   −100',1400);
@@ -1089,43 +1135,46 @@ class LevelScene extends Phaser.Scene{
     this.aboveScreenMarker.setVisible(false);
     this.clearDiscovery();
     touchControls.show(false);
-    localStorage.setItem('physicsQuestRun:'+this.levelCode,String(this.layoutRun+1));
+    store.setItem('physicsQuestRun:'+this.levelCode,String(this.layoutRun+1));
     this.physics.pause();
     const seconds=Math.max(1,Math.floor(this.hazardClock.elapsed(this.game.loop.time)/1000));
     const bonuses=missionBonuses(this.health,seconds);
     this.score+=bonuses.completion+bonuses.health+bonuses.time;
-    saveLevelScore(localStorage,this.levelCode,{
+    saveLevelScore(store,this.levelCode,{
       score:this.score,tokens:this.collected,seconds,date:new Date().toISOString(),level:this.levelCode,
     });
     const samples=[...this.sampleTypes].map(([type,count])=>`${count} ${type}${count===1?'':'s'}`).join('  •  ');
     const recap=this.stationResolved ? scienceChallenges[this.levelCode]?.recap : undefined;
     const summary=[
-      `${this.levelCode}  •  ${formatTime(seconds)}  •  ${sampleSummary(this.collected,this.bonus)}`,
+      `${this.levelCode}  •  ${formatTime(seconds)}  •  ${sampleSummary(this.collected,this.bonus,this.secrets.length)}`,
       samples,
       recap,
-      this.secretRoomSolved ? `Secret room cleared  •  +${ROOM_REWARD} research points` : undefined,
+      this.secretRoomSolved ? `Secret room cleared  •  +${ROOM_REWARD} research points` : 'Secret room not cleared',
     ].filter(Boolean).join('\n');
     const detail=`Final score ${this.score.toLocaleString()}\nHealth bonus ${bonuses.health.toLocaleString()}  •  Time bonus ${bonuses.time.toLocaleString()}`;
     showCard('Mission complete!', summary, detail, [
       { label: 'Play again', run: () => this.scene.restart() },
       { label: 'Main menu', run: () => this.returnToMenu() },
     ]);
-    const returnWithKey = (event: KeyboardEvent) => {
-      if (!event.repeat && !(event.target instanceof HTMLButtonElement)) this.returnToMenu();
-    };
-    this.input.keyboard?.on('keydown-ENTER', returnWithKey);
-    this.input.keyboard?.on('keydown-SPACE', returnWithKey);
-    this.input.gamepad?.once('down', () => this.returnToMenu());
+
   }
   update(time:number,delta=16.67){
-    const pad=this.input.gamepad?.getPad(0);
+    const pad=firstConnected(this.input.gamepad?.gamepads);
     const padB=Boolean(pad?.B),freshB=padB&&!this.prevPadB;
     const padA=Boolean(pad?.A),freshA=padA&&!this.prevPadA;
     this.prevPadB=padB;
     this.prevPadA=padA;
     const padX=Boolean(pad?.X),freshX=padX&&!this.prevPadX;
     this.prevPadX=padX;
-    if(this.secretRoom||this.secretPortalDrop)return;
+    if(this.secretRoom||this.secretPortalDrop||isPortraitTouch())return;
+    if(this.complete){
+      const axis=pad?.axes[0]?.getValue()??0;
+      const direction=axis<-.5||pad?.left?-1:axis>.5||pad?.right?1:0;
+      if(direction&&direction!==this.resultDirection)moveCardSelection(direction);
+      this.resultDirection=direction;
+      if(freshA)activateCardSelection();
+      return;
+    }
     if(this.stationOpen){
       if(freshB)this.closeScienceStation();
       else if(pad){
@@ -1138,11 +1187,15 @@ class LevelScene extends Phaser.Scene{
       return;
     }
     if(freshB){this.returnToMenu();return}
-    if(this.paused||this.complete||!this.player)return;this.presentNextDiscovery();const axis=pad?.axes[0]?.getValue()??0;const touchJump=touchControls.consume('jump');const touchScan=touchControls.consume('scan');const left=touchControls.isHeld('left')||this.cursors.left.isDown||this.keys.A.isDown||axis<-.25;const right=touchControls.isHeld('right')||this.cursors.right.isDown||this.keys.D.isDown||axis>.25;const jumpPressed=this.keyboardJumpPressed||freshA||touchJump;
+    if(this.paused||this.complete||!this.player)return;this.presentNextDiscovery();const axis=pad?.axes[0]?.getValue()??0;const touchJump=touchControls.consume('jump');const touchScan=touchControls.consume('scan');const left=touchControls.isHeld('left')||this.cursors.left.isDown||this.keys.A.isDown||axis<-.25||Boolean(pad?.left);const right=touchControls.isHeld('right')||this.cursors.right.isDown||this.keys.D.isDown||axis>.25||Boolean(pad?.right);const jumpPressed=this.keyboardJumpPressed||freshA||touchJump;
     this.keyboardJumpPressed=false;
     const jumpHeld=this.cursors.up.isDown||this.cursors.space.isDown||this.keys.W.isDown||padA||touchControls.isHeld('jump');
+    const keyScan=Phaser.Input.Keyboard.JustDown(this.keys.E);
+    if(keyScan||this.cursors.left.isDown||this.cursors.right.isDown||this.keys.A.isDown||this.keys.D.isDown||this.cursors.space.isDown||this.cursors.up.isDown||this.keys.W.isDown)this.inputKind='keyboard';
+    else if(touchScan||touchJump||touchControls.isHeld('left')||touchControls.isHeld('right'))this.inputKind='touch';
+    else if(freshX||freshA||Math.abs(axis)>.25||pad?.left||pad?.right)this.inputKind='gamepad';
     const canEnter=this.updateSecretHatch(time);
-    if(Phaser.Input.Keyboard.JustDown(this.keys.E)||freshX||touchScan){
+    if(keyScan||freshX||touchScan){
       if(canEnter){this.enterSecretRoom();return}
       this.scan(time);
     }
@@ -1165,7 +1218,7 @@ class LevelScene extends Phaser.Scene{
     }
     const hazardTime=this.hazardClock.elapsed(time);
     if(this.player.y>675){this.respawnFromGap();if(this.complete)return}this.updateScienceFeatures(time);if(hazardTime<this.slowUntil&&!this.trapReleaseActive)this.player.setMaxVelocity(195*this.abilities.speed,900);this.updateScanner(time);
-    this.moving.forEach(p=>{const minX=p.getData('minX');const maxX=p.getData('maxX');let direction=p.getData('direction');if(p.x<=minX)direction=1;if(p.x>=maxX)direction=-1;p.setData('direction',direction);p.setVelocityX((65+Math.floor(p.x/2300)*8+(hazardTime<this.quakeUntil?25:0))*direction)});
+    this.moving.forEach(p=>{const minX=p.getData('minX');const maxX=p.getData('maxX');let direction=p.getData('direction');if(p.x<=minX)direction=1;if(p.x>=maxX)direction=-1;p.setData('direction',direction);p.setVelocityX(movingLedgeSpeed(this.levelCode,p.x,hazardTime,hazardTime<this.quakeUntil)*direction)});
     this.tokens.getChildren().forEach(o=>{const t=o as Phaser.Physics.Arcade.Image;if(!t.active)return;
       if(this.abilities.sampleReach>1&&t.body?.enable&&t.visible){const sample=t.body as Phaser.Physics.Arcade.Body;if(sampleInReach(this.abilities,body.center.x-sample.center.x,body.center.y-sample.center.y,(body.width+sample.width)/2,(body.height+sample.height)/2)){this.collect(t);return}}
       const phase=t.getData('phase') as number;
@@ -1202,16 +1255,15 @@ class LevelScene extends Phaser.Scene{
       this.cameraTurnSince=undefined;
     }
     const camera=this.cameras.main;
-    const target=this.cameraDirection>0?-205:155;
-    camera.followOffset.x=Phaser.Math.Linear(camera.followOffset.x,target,1-Math.exp(-delta/260));
+    camera.followOffset.x=cameraOffset(camera.followOffset.x,this.cameraDirection,velocity,delta);
   }
 
   resetCameraAtCheckpoint(x=this.checkpoint.x){
     this.cameraDirection=1;
     this.cameraTurnSince=undefined;
     const camera=this.cameras.main;
-    camera.followOffset.x=-205;
-    camera.setScroll(Phaser.Math.Clamp(x-GAME_WIDTH/2+205,0,WORLD_WIDTH-GAME_WIDTH),0);
+    camera.followOffset.x=-CAMERA_LOOK_AHEAD;
+    camera.setScroll(Phaser.Math.Clamp(x-GAME_WIDTH/2+CAMERA_LOOK_AHEAD,0,WORLD_WIDTH-GAME_WIDTH),0);
   }
 
   updateAvatarArt(time:number){
@@ -1230,7 +1282,7 @@ class LevelScene extends Phaser.Scene{
   updatePlayHud(time:number){
     const elapsed=Math.floor(this.hazardClock.elapsed(time)/1000);
     this.hud.setText(`SCORE ${this.score.toLocaleString()}`);
-    this.dataHud.setText(`${this.collected}/${this.route.sampleGoal}`);
+    this.dataHud.setText(sampleProgress(this.collected,this.route.sampleGoal)).setScale(1);if(this.dataHud.width>110)this.dataHud.setScale(110/this.dataHud.width,1);
     this.timeHud.setText(`${Math.floor(elapsed/60)}:${String(elapsed%60).padStart(2,'0')}`);
     if(this.drawnHealth!==this.health){
       drawHealth(this.healthIcons,this.health,avatarHealth(this.abilities));
@@ -1247,7 +1299,7 @@ class LevelScene extends Phaser.Scene{
       ...(jump?[{label:POWERUPS[this.activeJump].hud,fraction:(this.boostUntil-time)/avatarPowerMs(this.abilities,POWERUPS[this.activeJump].duration),color:0xccadff}]:[]),
       ...(shield?[{label:POWERUPS[this.activeShield].hud,fraction:(this.shieldUntil-time)/avatarPowerMs(this.abilities,POWERUPS[this.activeShield].duration),color:0x8deeff}]:[]),
       ...(speed?[{label:powerDetails(this.levelCode,this.activeSpeed).hud,fraction:(this.speedUntil-time)/avatarPowerMs(this.abilities,POWERUPS[this.activeSpeed].duration),color:0xffd166}]:[]),
-      ...(this.time.now<this.evidenceUntil?[{label:'2× EVIDENCE',fraction:(this.evidenceUntil-time)/avatarPowerMs(this.abilities,POWERUPS.evidence.duration),color:0xb9f58e}]:[]),
+      ...(this.evidenceArmed||this.time.now<this.evidenceUntil?[{label:this.evidenceArmed?'2× NEXT LAB':'2× EVIDENCE',fraction:this.evidenceArmed?1:(this.evidenceUntil-time)/avatarPowerMs(this.abilities,POWERUPS.evidence.duration),color:0xb9f58e}]:[]),
     ];
     this.powerLabels.forEach((label,i)=>{
       const power=powers[i];
@@ -1282,7 +1334,7 @@ class LevelScene extends Phaser.Scene{
       const trail=this.player.flipX?1:-1;
       cues.fillStyle(0xffd166,.85).fillRect(x+trail*36-6,y-8,12,3).fillRect(x+trail*30-5,y+1,10,3);
     }
-    if(this.time.now<this.evidenceUntil)cues.fillStyle(0xb9f58e).fillRect(x-3,y-40,6,6);
+    if(this.evidenceArmed||this.time.now<this.evidenceUntil)cues.fillStyle(0xb9f58e).fillRect(x-3,y-40,6,6);
   }
   updateInteractions(){const x=this.player.x;this.checkpointPoints.forEach((point,i)=>{if(Math.abs(x-point.x)<45&&this.checkpoint.x!==point.x){this.checkpoint={x:point.x,y:point.respawnY};const first=!this.visitedCheckpoints.has(point.x);this.visitedCheckpoints.add(point.x);if(first){this.score+=500;point.banner.setTint(0xffd166);if(matchMedia('(prefers-reduced-motion: reduce)').matches)point.banner.setY(point.y-18);else this.tweens.add({targets:point.banner,y:point.y-18,duration:330,ease:'Cubic.Out'});scorePopup(this,point.x,point.y,500)}this.showMessage(first?'CHECKPOINT REACHED   +500':'CHECKPOINT REACHED',1200);this.soundFeedback(720);if(i===0&&this.levelCode==='EXO-1')this.showDiscovery('pulsar')}});this.scienceMilestones.forEach(m=>{if(x>m.x)this.showDiscovery(m.key)});this.checkPortalEntry();if(!this.complete)this.checkScienceStation()}
   createSecretHatch(){
@@ -1315,7 +1367,7 @@ class LevelScene extends Phaser.Scene{
     const near=distance<=38&&Math.abs(this.player.y-ROOM_LAND_Y)<46;
     const revealed=time<this.scanUntil&&distance<240*this.abilities.scanRange;
     hatch.getAt<Phaser.GameObjects.Rectangle>(1).setVisible(near||revealed);
-    this.secretHatchPrompt?.setText(near?(isTouchLayout()?'Hidden hatch':'E / X  Enter'):'Hidden hatch')
+    this.secretHatchPrompt?.setText(near?(this.inputKind==='touch'?'Hidden hatch':this.inputKind==='gamepad'?'X  Enter':'E  Enter'):'Hidden hatch')
       .setVisible(near||revealed);
     touchControls.setEnter(near);
     return near;
@@ -1339,7 +1391,7 @@ class LevelScene extends Phaser.Scene{
         if(this.secretRoomSolved)return;
         this.secretRoomSolved=true;
         this.score+=ROOM_REWARD;
-        try{localStorage.setItem('physicsQuestSecret:'+this.levelCode,'1');}catch{/* progress badge is optional if storage is unavailable */}
+        try{store.setItem('physicsQuestSecret:'+this.levelCode,'1');}catch{/* progress badge is optional if storage is unavailable */}
         this.soundFeedback(850);
       },
       leave:(portal:boolean)=>this.leaveSecretRoom(portal),
@@ -1357,10 +1409,6 @@ class LevelScene extends Phaser.Scene{
     touchControls.show(false);
     const body=this.player.body as Phaser.Physics.Arcade.Body;
     const completeReturn=()=>{
-      const elapsed=this.time.now-room.enteredAt;
-      for(const key of ['scanUntil','scanReady','boostUntil','shieldUntil','speedUntil','evidenceUntil'] as const){
-        if(this[key]>room.enteredAt)this[key]+=elapsed;
-      }
       this.secretPortalDrop=false;
       this.setGameplayPaused(false);
       this.input.enabled=true;
@@ -1383,8 +1431,8 @@ class LevelScene extends Phaser.Scene{
     const land=()=>{
       body.reset(site.landing,ROOM_LAND_Y);
       portalArt.destroy();
-      this.portalGraceUntil=this.time.now+1100;
       completeReturn();
+      this.portalGraceUntil=this.time.now+1100;
       this.showMessage('SKY PORTAL SHORTCUT',1450);
     };
     if(this.reducedArtMotion.matches)land();
@@ -1458,7 +1506,8 @@ class LevelScene extends Phaser.Scene{
   }
 
   updateBeams(time:number){
-    const player=this.player.getBounds();
+    const body=this.player.body as Phaser.Physics.Arcade.Body;
+    const player=new Phaser.Geom.Rectangle(body.left,body.top,body.width,body.height);
     const elapsed=this.hazardClock.elapsed(time);
     this.hazards.forEach((beam,i)=>{
       const pattern=beam.getData('pattern') as NeutronBeam|undefined;
@@ -1615,7 +1664,7 @@ class MotionScene extends ResearchScene{
   constructor(){super('motion')}
   create(){this.history=[];this.nextSample=0;super.create();this.graph=this.add.graphics().setPosition(990,0).setScrollFactor(0).setDepth(101);this.graphLabel=this.add.text(1022,116,'POSITION vs TIME',{fontFamily:'Arial, sans-serif',fontSize:'13px',fontStyle:'900',color:'#d8f8ff'}).setScrollFactor(0).setDepth(102)}
   createScienceFeatures(){this.scienceZone(3150,800,'CONSTANT VELOCITY • STEADY LEDGES',0xffd166);this.scienceZone(5300,750,'ACCELERATION • LEDGES CHANGE SPEED',0xffd166);this.scienceZone(7650,750,'PROJECTILE MOTION • FOLLOW YOUR JUMP ARC',0x7ce9ff)}
-  update(time:number,delta:number){super.update(time,delta);if(this.paused||this.complete||!this.graph||time<this.nextSample)return;this.nextSample=time+160;const b=this.player.body as Phaser.Physics.Arcade.Body;this.history.push(this.player.x);if(this.history.length>45)this.history.shift();const g=this.graph;g.clear();g.fillStyle(0x07152f,.9).fillRoundedRect(24,109,240,115,8);g.lineStyle(1,0x7695b5).lineBetween(39,204,251,204).lineBetween(39,204,39,144);const lo=Math.min(...this.history),hi=Math.max(lo+300,...this.history);g.lineStyle(2,0xffd166);g.beginPath();this.history.forEach((x,i)=>{const px=40+i*210/44,py=203-(x-lo)/(hi-lo)*58;if(i)g.lineTo(px,py);else g.moveTo(px,py)});g.strokePath();this.graphLabel.setText(`POSITION vs TIME  •  v = ${Math.round(b.velocity.x)} px/s`);for(const p of this.moving){if(p.x>4600&&p.x<6900)p.setVelocityX((70+45*(1+Math.sin(time/650)))*p.getData('direction'))}}
+  update(time:number,delta:number){super.update(time,delta);if(this.paused||this.complete||!this.graph||time<this.nextSample)return;this.nextSample=time+160;const b=this.player.body as Phaser.Physics.Arcade.Body;this.history.push(this.player.x);if(this.history.length>45)this.history.shift();const g=this.graph;g.clear();g.fillStyle(0x07152f,.9).fillRoundedRect(24,109,240,115,8);g.lineStyle(1,0x7695b5).lineBetween(39,204,251,204).lineBetween(39,204,39,144);const lo=Math.min(...this.history),hi=Math.max(lo+300,...this.history);g.lineStyle(2,0xffd166);g.beginPath();this.history.forEach((x,i)=>{const px=40+i*210/44,py=203-(x-lo)/(hi-lo)*58;if(i)g.lineTo(px,py);else g.moveTo(px,py)});g.strokePath();this.graphLabel.setText(`POSITION vs TIME  •  v = ${Math.round(b.velocity.x)} px/s`);}
 }
 class LearningScene extends ResearchScene{
   levelCode='PER-2';introDiscovery='evidence';missionLabel='LEARNING THROUGH DISCOVERY';variant=3;palette=0xe6a5ff;lab=true;completedExperiments=new Set<number>();experimentPanel?:Phaser.GameObjects.Container;experimentOpen=false;experimentIndex=-1;pendingExperiment=-1;experimentPhase=0;prevChoiceA=false;prevChoiceAxis=0;
@@ -1674,8 +1723,8 @@ class LearningScene extends ResearchScene{
     touchControls.show(true);
     this.setGameplayPaused(false);
     if(correct){
-      const reward=this.time.now<this.evidenceUntil?1000:500;
-      this.evidenceUntil=0;
+      const reward=this.evidenceArmed?1000:500;
+      this.evidenceArmed=false;this.evidenceUntil=0;
       this.score+=reward;
       scorePopup(this,this.player.x,this.player.y,reward);
       this.showMessage(`EVIDENCE-BASED EXPLANATION  +${reward}`,1600);
@@ -1684,7 +1733,7 @@ class LearningScene extends ResearchScene{
       this.showMessage(`CORRECT EXPLANATION: ${experiment.explanations[experiment.answer]}`,2500);
     }
   }
-  update(time:number,delta:number){const pad=this.input.gamepad?.getPad(0);if(this.experimentOpen&&this.experimentPhase!==2){const axis=pad?.axes[0]?.getValue()??0;const direction=axis>.5||pad?.right?1:axis<-.5||pad?.left?-1:0;const a=Boolean(pad?.A);if(direction&&direction!==this.prevChoiceAxis)moveCardSelection(direction);if(a&&!this.prevChoiceA)activateCardSelection();this.prevChoiceA=a;this.prevChoiceAxis=direction}super.update(time,delta)}
+  update(time:number,delta:number){const pad=firstConnected(this.input.gamepad?.gamepads);if(!isPortraitTouch()&&this.experimentOpen&&this.experimentPhase!==2){const axis=pad?.axes[0]?.getValue()??0;const direction=axis>.5||pad?.right?1:axis<-.5||pad?.left?-1:0;const a=Boolean(pad?.A);if(direction&&direction!==this.prevChoiceAxis)moveCardSelection(direction);if(a&&!this.prevChoiceA)activateCardSelection();this.prevChoiceA=a;this.prevChoiceAxis=direction}super.update(time,delta)}
 }
 const config:Phaser.Types.Core.GameConfig={type:Phaser.AUTO,parent:'game',width:GAME_WIDTH,height:GAME_HEIGHT,backgroundColor:'#050a20',pixelArt:true,roundPixels:true,audio:{disableWebAudio:true},physics:{default:'arcade',arcade:{gravity:{x:0,y:1450},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[BootScene,MenuScene,LevelScene,TransitScene,NeutronScene,CoreScene,MolecularScene,ChargeScene,MotionScene,LearningScene,SecretRoomScene],input:{gamepad:true,windowEvents:false}};
 const game = new Phaser.Game(config);

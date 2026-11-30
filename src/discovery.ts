@@ -1,3 +1,4 @@
+import { store } from './safeStorage';
 import { DISCOVERIES, type Discovery } from './gameData';
 import { RESEARCH_LESSONS } from './researchData';
 import { discoverySummary, discoveryDuration, DISCOVERY_FADE_MS } from './discoveryTiming';
@@ -9,7 +10,7 @@ const storageKey = 'physicsQuestDiscoveries';
 
 function savedKeys(): string[] {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    const saved: unknown = JSON.parse(store.getItem(storageKey) ?? '[]');
     return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === 'string') : [];
   } catch {
     return [];
@@ -22,7 +23,7 @@ export function recordDiscovery(key: string) {
   if (unlocked.has(key)) return;
   unlocked.add(key);
   try {
-    localStorage.setItem(storageKey, JSON.stringify([...new Set([...savedKeys(), ...unlocked])]));
+    store.setItem(storageKey, JSON.stringify([...new Set([...savedKeys(), ...unlocked])]));
   } catch {
     // The journal can still be read during this session when storage is unavailable.
   }

@@ -37,6 +37,6 @@ export function formatTime(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function sampleSummary(regular: number, secret: number) {
-  return `${regular} data sample${regular === 1 ? '' : 's'}  •  ${secret} secret sample${secret === 1 ? '' : 's'}`;
+export function sampleSummary(regular: number, hidden: number, available: number) {
+  return `${regular} data sample${regular === 1 ? '' : 's'}  •  Hidden data ${hidden}/${available}`;
 }

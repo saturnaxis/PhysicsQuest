@@ -18,7 +18,7 @@ function route(gaps: readonly GroundRange[], flags: readonly number[], sampleGoa
     start = right;
   }
   ground.push([start, WORLD_WIDTH]);
-  return { ground, checkpoints: flags.map(x => [x, 540, 500]), sampleGoal, bonusSites, identity };
+  return { ground, checkpoints: flags.map(x => [x, 540, x===7140 ? 430 : 500]), sampleGoal, bonusSites, identity };
 }
 
 export const levelRoutes: Readonly<Record<string, LevelRoute>> = {

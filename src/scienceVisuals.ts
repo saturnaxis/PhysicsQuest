@@ -88,7 +88,7 @@ export function showExperiment(scene: Phaser.Scene, index: number, observation: 
     else scene.tweens.add({targets: vehicle, x: 850, duration: 1200, ease: 'Linear'});
   } else {
     track(410);
-    stage.add(caption(scene, 640, 205, 'Equal forces while the spring pushes'));
+    stage.add(caption(scene, 640, 205, 'Equal forces from an ideal massless spring'));
     const light = cart(scene, 580, 394, 0x5ce1e6);
     const heavy = cart(scene, 700, 394, 0xa1afff, true);
     const spring = scene.add.graphics({x: 640, y: 375});
@@ -99,8 +99,8 @@ export function showExperiment(scene: Phaser.Scene, index: number, observation: 
     forces.lineStyle(5, 0xffd166);
     forces.lineBetween(570, 315, 494, 315).lineBetween(494, 315, 507, 305).lineBetween(494, 315, 507, 325);
     forces.lineBetween(710, 315, 786, 315).lineBetween(786, 315, 773, 305).lineBetween(786, 315, 773, 325);
-    const forceLeft = caption(scene, 532, 282, 'Force on light cart', 17);
-    const forceRight = caption(scene, 748, 282, 'Force on heavy cart', 17);
+    const forceLeft = caption(scene, 532, 282, 'Spring on light cart', 17);
+    const forceRight = caption(scene, 748, 282, 'Spring on heavy cart', 17);
     stage.add([spring, light, heavy, forces, forceLeft, forceRight]);
     if (!reducedMotion) {
       scene.tweens.add({targets: light, x: 560, delay: 620, duration: 450, ease: 'Quad.In'});

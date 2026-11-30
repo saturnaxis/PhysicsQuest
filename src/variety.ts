@@ -13,6 +13,7 @@ export const POWERUPS:Record<PowerKind,{name:string;effect:string;hud:string;tex
 };
 export function powerKind(level:string,kind:string):PowerKind{if(level.startsWith('CM'))return ({gravity:'energy',shield:'exciton',speed:'mobility'} as Record<string,PowerKind>)[kind]??kind as PowerKind;if(level.startsWith('PER'))return ({gravity:'spring',shield:'evidence',speed:'motion'} as Record<string,PowerKind>)[kind]??kind as PowerKind;return kind as PowerKind}
 export function powerDetails(level: string, kind: PowerKind) {
+  if(level==='PER-2'&&kind==='evidence')return {...POWERUPS.evidence,effect:'Double the next correct lab explanation',hud:'2× NEXT LAB'};
   if(level==='CM-2'&&kind==='mobility')return {
     ...POWERUPS.mobility,name:'Trap Release',effect:'Prevents trap slowdown for 9s',hud:'TRAP RELEASE',
   };
